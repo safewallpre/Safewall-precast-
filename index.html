@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14365D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SafeWall Precast" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>SafeWall Precast (সেফ ওয়াল প্রিকাস্ট) — Cloud Manager</title>
+  <!-- Inline PWA Manifest for Home Screen Installation -->
+  <link rel="manifest" href='data:application/manifest+json,{"name":"SafeWall Precast (সেফ ওয়াল প্রিকাস্ট)","short_name":"SafeWall","start_url":".","display":"standalone","background_color":"#14365D","theme_color":"#14365D","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2314365D%27/%3E%3Cpath d=%27M32 8L12 16V33C12 46 20.5 57.5 32 60C43.5 57.5 52 46 52 33V16L32 8Z%27 stroke=%27%23E09F3E%27 stroke-width=%274%27 fill=%27%2314365D%27/%3E%3Crect x=%2720%27 y=%2721%27 width=%278%27 height=%2722%27 rx=%272%27 fill=%27%23FFFFFF%27/%3E%3Crect x=%2736%27 y=%2721%27 width=%278%27 height=%2722%27 rx=%272%27 fill=%27%23FFFFFF%27/%3E%3C/svg%3E","sizes":"192x192","type":"image/svg+xml"}]}' />
+  <style>
+    :root {
+      --navy: #14365D;
+      --navy-dark: #0D2542;
+      --slate: #6E7B8B;
+      --amber: #E09F3E;
+      --amber-light: #FEF3C7;
+      --surface: #F7F9FB;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #CBD5E1;
+      --green: #059669;
+      --green-bg: #ECFDF5;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--surface);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", "SolaimanLipi", "Kalpurush", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 740px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-dark) 100%);
+      color: #FFFFFF;
+      padding: 12px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 10px rgba(13, 37, 66, 0.2);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid var(--amber);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.25;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sync-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6EE7B7;
+      border: 1px solid rgba(110, 231, 183, 0.4);
+      white-space: nowrap;
+    }
+
+    .sync-pill.warn {
+      background: rgba(224, 159, 62, 0.25);
+      color: #FDE68A;
+      border-color: rgba(253, 230, 138, 0.45);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #CBD5E1;
+      margin: 2px 0 0 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .role-badge-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .main-area {
+      flex: 1;
+      padding: 14px 12px 92px 12px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .login-hero {
+      background: linear-gradient(135deg, var(--navy) 0%, #1E497A 100%);
+      color: #FFFFFF;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 16px rgba(20, 54, 93, 0.18);
+    }
+
+    .login-hero h2 {
+      margin: 6px 0 4px 0;
+      font-size: 20px;
+    }
+
+    .login-hero p {
+      margin: 0;
+      font-size: 12px;
+      color: #E2E8F0;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #FFFFFF;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 460px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-amber {
+      background: var(--amber);
+      color: var(--navy-dark);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #FFFFFF;
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1.5px solid var(--border);
+    }
+
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--navy);
+    }
+
+    .calc-summary {
+      background: #F8FAFC;
+      border: 1.5px dashed var(--navy);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 10px 0;
+    }
+
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 3px 0;
+    }
+
+    .calc-total {
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      padding-top: 6px;
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--navy);
+    }
+
+    .list-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
+      background: #FFFFFF;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-green {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .badge-red {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .badge-amber {
+      background: var(--amber-light);
+      color: #92400E;
+    }
+
+    .badge-navy {
+      background: #EFF6FF;
+      color: var(--navy);
+    }
+
+    .uid-alert-box {
+      background: #FEF2F2;
+      border: 1.5px solid #FCA5A5;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #7F1D1D;
+    }
+
+    .uid-code-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #FFFFFF;
+      border: 1px solid #FECACA;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin: 8px 0;
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 12px;
+      color: #0F172A;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #FFFFFF;
+      border-top: 1.5px solid var(--border);
+      z-index: 50;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
+    }
+
+    .bottom-nav-inner {
+      max-width: 740px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 8px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--navy);
+      background: #F1F5F9;
+      border-top: 3px solid var(--amber);
+    }
+
+    .nav-icon {
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy-dark);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 100;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--amber);
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .doc-type-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .doc-type-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .doc-type-btn.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(20, 54, 93, 0.2);
+    }
+
+    .line-item-card {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .invoice-sheet {
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 16px;
+      background: #FFFFFF;
+      color: #0F172A;
+    }
+
+    .invoice-header-band {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 2px solid var(--navy);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 12px;
+    }
+
+    .invoice-table th {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 8px 7px;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .invoice-table td {
+      padding: 8px 7px;
+      border-bottom: 1px solid #E2E8F0;
+      vertical-align: top;
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 14px;
+        background: #FFFFFF;
+        border: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar / হেডার -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand-wrap">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none">
+              <path d="M16 3L5 7.5V16.5C5 23.4 9.7 29.6 16 31C22.3 29.6 27 23.4 27 16.5V7.5L16 3Z" stroke="#E09F3E" stroke-width="2.4" fill="#14365D"/>
+              <rect x="9.5" y="10" width="4.5" height="12" rx="1" fill="#FFFFFF"/>
+              <rect x="18" y="10" width="4.5" height="12" rx="1" fill="#FFFFFF"/>
+              <path d="M9.5 16H22.5" stroke="#E09F3E" stroke-width="2.2"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">
+              <span>SafeWall Precast (সেফ ওয়াল প্রিকাস্ট)</span>
+              <span id="cloud-status-pill" class="sync-pill">☁️ safe-wall-precast</span>
+            </h1>
+            <p class="brand-sub">মুক্তাগাছা, ময়মনসিংহ • প্রোপাইটর: তারেক রহমান মাহফুজ • ০১৯৭৮৭২৬৫০৫</p>
+          </div>
+        </div>
+
+        <div>
+          <button id="btn-top-role" type="button" class="role-badge-btn" onclick="openAccountModal()">
+            <span id="top-role-text">🔒 Login / লগইন</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content / মূল কন্টেন্ট -->
+    <main class="main-area">
+      <!-- Real Firebase Email/Password Login Screen (No Demo Mode) -->
+      <section id="login-screen">
+        <div class="login-hero">
+          <div style="font-size:12px; font-weight:800; color:#FDE68A;">SafeWall Precast • সেফ ওয়াল প্রিকাস্ট</div>
+          <h2>Cloud Business Manager / ক্লাউড ম্যানেজার</h2>
+          <p>Authorized Admin & Manager Login (Email/Password) • Project: <strong>safe-wall-precast</strong></p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🔐 Staff Sign In / লগইন</span>
+            <span id="detected-role-badge" class="badge badge-navy">Role / রোল: Pending</span>
+          </div>
+
+          <form onsubmit="event.preventDefault(); handleFirebaseLogin();">
+            <div class="form-group">
+              <label class="form-label">Email Address / ইমেইল ঠিকানা</label>
+              <input id="auth-email" type="email" class="input" placeholder="admin@safewall.com" autocomplete="username" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Password / পাসওয়ার্ড</label>
+              <input id="auth-password" type="password" class="input" placeholder="••••••••" autocomplete="current-password" required />
+            </div>
+
+            <button id="btn-firebase-signin" type="submit" class="btn btn-navy btn-block">
+              ☁️ Sign In / নিরাপদ লগইন করুন
+            </button>
+          </form>
+
+          <!-- Shown if authenticated UID has no valid role in users/{uid} -->
+          <div id="missing-role-box" class="uid-alert-box hidden">
+            <strong>⚠️ Role Not Assigned / ইউজার রোল (`admin` বা `manager`) পাওয়া যায়নি!</strong>
+            <p style="margin:6px 0;">
+              Firestore-এর <strong>users</strong> কালেকশনে নিচের <strong>UID</strong> দিয়ে ডকুমেন্ট তৈরি করে <code>role: "admin"</code> অথবা <code>role: "manager"</code> সেট করুন।
+            </p>
+            <div class="uid-code-row">
+              <span id="unassigned-uid-text">-</span>
+              <button type="button" class="btn btn-navy btn-sm" onclick="copyUserUid()">📋 Copy UID</button>
+            </div>
+            <div class="grid-2" style="margin-top:8px;">
+              <button type="button" class="btn btn-green btn-sm" onclick="retryRoleVerification()">🔄 Re-check Role / যাচাই</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="logoutFirebaseUser()">Sign Out / সাইন-আউট</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Authenticated Application Tabs -->
+      <section id="app-tabs-container" class="hidden">
+        <div id="tab-dashboard"></div>
+        <div id="tab-orders" class="hidden"></div>
+        <div id="tab-inventory" class="hidden"></div>
+        <div id="tab-cashbook" class="hidden"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottom-nav" class="bottom-nav hidden">
+      <div class="bottom-nav-inner">
+        <button id="nav-dashboard" type="button" class="nav-btn active" onclick="switchTab('dashboard')">
+          <span class="nav-icon">📊</span>
+          <span>Overview / ড্যাশবোর্ড</span>
+        </button>
+        <button id="nav-orders" type="button" class="nav-btn" onclick="switchTab('orders')">
+          <span class="nav-icon">🧾</span>
+          <span>Bill & Estimate / বিল</span>
+        </button>
+        <button id="nav-inventory" type="button" class="nav-btn" onclick="switchTab('inventory')">
+          <span class="nav-icon">📦</span>
+          <span>Stock / স্টক ও উৎপাদন</span>
+        </button>
+        <button id="nav-cashbook" type="button" class="nav-btn" onclick="switchTab('cashbook')">
+          <span class="nav-icon">📒</span>
+          <span>Cashbook / ক্যাশবুক</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <div id="toast-box" class="toast hidden"></div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #E2E8F0; padding-bottom:8px; margin-bottom:12px;">
+        <strong id="modal-title" style="color:#14365D; font-size:15px;">Details / তথ্য</strong>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">✕ Close / বন্ধ</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Modular SDK (v11.6.1) + Production RBAC & Firestore Sync -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, doc, getDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Embedded Firebase Configuration for SafeWall Precast
+    const firebaseConfig = {
+      apiKey: "AIzaSyCHjzTvYgdDx7XxIaCyhJRxpOmYmqZgyY4",
+      authDomain: "safe-wall-precast.firebaseapp.com",
+      databaseURL: "https://safe-wall-precast-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "safe-wall-precast",
+      storageBucket: "safe-wall-precast.firebasestorage.app",
+      messagingSenderId: "655154689778",
+      appId: "1:655154689778:web:f0c547ff6a4b50ee8a026b",
+      measurementId: "G-2EV181QPJP"
+    };
+
+    // Authorized UID to Role Mapping
+    const AUTHORIZED_UID_ROLES = {
+      "obXZHMR54EX14iSvoDQnGt6kAmE2": "admin",
+      "OypgtbrtxcS8sZFkvorkelhx2q02": "manager"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    let db;
+    try {
+      db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+    } catch (e) { db = getFirestore(app); }
+
+    let currentUser = null;
+    let currentRole = null; // 'admin' | 'manager'
+    let activeTab = 'dashboard';
+    let cashFilter = 'all';
+    let docMode = 'estimate'; // 'estimate' | 'bill'
+
+    // Editable line items for the commercial Bill / Estimate builder
+    let draftLineItems = [
+      { id: 'li_1', name: 'Precast Wall Slab (7ft × 1ft) / ওয়াল স্ল্যাব', qty: 60, unit: 'Pcs', rate: 480 },
+      { id: 'li_2', name: 'Slotted Concrete Post (8ft) / স্লটেড পিলার', qty: 11, unit: 'Pcs', rate: 950 },
+      { id: 'li_3', name: 'Transport & Site Fitting / পরিবহন ও ফিটিং', qty: 1, unit: 'Lot', rate: 6500 }
+    ];
+
+    // Live data synced from Firestore safewall_precast collection (no mock/demo data)
+    let store = {
+      orders: [],
+      inventory: [],
+      cashbook: [],
+      invLog: []
+    };
+
+    let unsubOrders = null;
+    let unsubInventory = null;
+    let unsubCashbook = null;
+
+    // Standard Precast Product & Raw Material Catalog template (initialized only on user action when stock is empty)
+    const STANDARD_CATALOG = [
+      { id: 'prod_slab_7x1', name: 'Precast Wall Slab / রেডিমেড ওয়াল স্ল্যাব (7ft × 1ft)', category: 'Precast / রেডিমেড', unit: 'Pcs / পিস', stock: 0, minStock: 50, rate: 480 },
+      { id: 'prod_pillar_8ft', name: 'Slotted Concrete Post / স্লটেড কংক্রিট পিলার (8ft)', category: 'Precast / রেডিমেড', unit: 'Pcs / পিস', stock: 0, minStock: 20, rate: 950 },
+      { id: 'prod_jali_12x12', name: 'Design Jali Block / ডিজাইন জালি ব্লক (12"×12")', category: 'Block & Tiles / ব্লক ও টাইলস', unit: 'Pcs / পিস', stock: 0, minStock: 100, rate: 110 },
+      { id: 'prod_vent_block', name: 'Vent Block / ভেন্ট ব্লক ও এয়ার ব্লক', category: 'Block & Tiles / ব্লক ও টাইলস', unit: 'Pcs / পিস', stock: 0, minStock: 60, rate: 95 },
+      { id: 'prod_parking_tile', name: 'Parking / Unilock Tiles / পার্কিং ও ইউনিলক টাইলস', category: 'Block & Tiles / ব্লক ও টাইলস', unit: 'Sq.ft / বর্গফুট', stock: 0, minStock: 150, rate: 85 },
+      { id: 'raw_cement', name: 'Cement (50kg Bag) / সিমেন্ট (৫০ কেজি বস্তা)', category: 'Raw Material / কাঁচামাল', unit: 'Bag / বস্তা', stock: 0, minStock: 15, rate: 540 },
+      { id: 'raw_stone', name: 'Stone Chips (3/4") / পাথর কুচি (৩/৪ ইঞ্চি)', category: 'Raw Material / কাঁচামাল', unit: 'CFT / সেফটি', stock: 0, minStock: 150, rate: 135 },
+      { id: 'raw_sand_rod', name: 'Sylhet Sand & Rod / সিলেট বালু ও রড/জিআই তার', category: 'Raw Material / কাঁচামাল', unit: 'CFT / সেফটি', stock: 0, minStock: 200, rate: 50 }
+    ];
+
+    function todayStr() {
+      const d = new Date(); // local (Bangladesh) date, not UTC
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function formatTk(num) {
+      const n = Math.round(Number(num) || 0);
+      return '৳ ' + n.toLocaleString('en-IN');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+    window.showToast = showToast;
+
+    function updateStatusPill(text, isOk = true) {
+      const pill = document.getElementById('cloud-status-pill');
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = isOk ? 'sync-pill' : 'sync-pill warn';
+    }
+
+    // Verify user role from Firestore users/{uid} and authorized UID map
+    async function fetchUserRole(uid) {
+      try {
+        const userSnap = await getDoc(doc(db, 'users', uid));
+        if (userSnap.exists()) {
+          const data = userSnap.data() || {};
+          const docRole = String(data.role || '').toLowerCase().trim();
+          if (docRole === 'admin' || docRole === 'manager') {
+            return { role: docRole, name: data.name || '' };
+          }
+        }
+      } catch (err) {
+        console.warn('Firestore users/{uid} read fallback check:', err);
+      }
+
+      if (AUTHORIZED_UID_ROLES[uid]) {
+        return { role: AUTHORIZED_UID_ROLES[uid], name: '' };
+      }
+      return null;
+    }
+
+    function stopFirestoreListeners() {
+      if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+      if (unsubInventory) { unsubInventory(); unsubInventory = null; }
+      if (unsubCashbook) { unsubCashbook(); unsubCashbook = null; }
+    }
+
+    // Real-time listeners on Firestore safewall_precast collection
+    function startFirestoreListeners() {
+      stopFirestoreListeners();
+      updateStatusPill('☁️ Live Sync / লাইভ সিঙ্ক', true);
+
+      unsubOrders = onSnapshot(
+        doc(db, 'safewall_precast', 'orders'),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          store.orders = Array.isArray(data.items) ? data.items : [];
+          if (currentRole) renderCurrentTab();
+        },
+        (err) => {
+          console.error('Orders listener error:', err);
+          updateStatusPill('⚠️ Sync Warning / সিঙ্ক সতর্কতা', false);
+        }
+      );
+
+      unsubInventory = onSnapshot(
+        doc(db, 'safewall_precast', 'inventory'),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          store.inventory = Array.isArray(data.items) ? data.items : [];
+          store.invLog = Array.isArray(data.log) ? data.log : [];
+          if (currentRole) renderCurrentTab();
+        },
+        (err) => {
+          console.error('Inventory listener error:', err);
+        }
+      );
+
+      unsubCashbook = onSnapshot(
+        doc(db, 'safewall_precast', 'cashbook'),
+        (snap) => {
+          const data = snap.exists() ? snap.data() : {};
+          store.cashbook = Array.isArray(data.items) ? data.items : [];
+          if (currentRole) renderCurrentTab();
+        },
+        (err) => {
+          console.error('Cashbook listener error:', err);
+        }
+      );
+    }
+
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const isRaw = (p) => String(p.category || '').includes('Raw Material');
+    const userErr = (m) => { const e = new Error(m); e.userMsg = m; return e; };
+
+    // Atomic update: reads the LATEST server data, applies each fn(items, data), writes back in one transaction.
+    async function txApply(changes) {
+      if (!currentUser || !currentRole) return false;
+      const names = Object.keys(changes);
+      try {
+        await runTransaction(db, async (tx) => {
+          const refs = names.map((n) => doc(db, 'safewall_precast', n));
+          const snaps = [];
+          for (const r of refs) snaps.push(await tx.get(r));
+          names.forEach((n, i) => {
+            const data = snaps[i].exists() ? snaps[i].data() : {};
+            const items = Array.isArray(data.items) ? data.items : [];
+            const out = changes[n](items, data);
+            const res = Array.isArray(out) ? { items: out } : out;
+            tx.set(refs[i], { ...res, updatedAt: Date.now(), updatedBy: currentUser.uid }, { merge: true });
+          });
+        });
+        return true;
+      } catch (err) {
+        console.error('Firestore write failed:', err);
+        let msg = err && err.userMsg;
+        if (!msg) {
+          if (err && err.code === 'permission-denied') msg = '❌ অনুমতি নেই (Firestore Rules) / Permission denied';
+          else msg = '❌ সেভ হয়নি, ইন্টারনেট দেখে আবার চেষ্টা করুন / Save failed';
+        }
+        showToast(msg);
+        return false;
+      }
+    }
+
+    // Authentication Handlers
+    window.handleFirebaseLogin = async function () {
+      const email = (document.getElementById('auth-email').value || '').trim();
+      const password = document.getElementById('auth-password').value || '';
+      if (!email || !password) {
+        showToast('⚠️ Enter Email & Password / ইমেইল ও পাসওয়ার্ড দিন');
+        return;
+      }
+
+      const btn = document.getElementById('btn-firebase-signin');
+      btn.disabled = true;
+      btn.textContent = '⏳ Verifying / যাচাই হচ্ছে...';
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        console.error('Login failed:', err);
+        let msg = 'Invalid Email or Password / ইমেইল বা পাসওয়ার্ড সঠিক নয়';
+        if (err.code === 'auth/too-many-requests') msg = 'Too many attempts, try later / কিছুক্ষণ পর চেষ্টা করুন';
+        else if (err.code === 'auth/network-request-failed') msg = 'Network error / ইন্টারনেট সংযোগ পরীক্ষা করুন';
+        showToast('❌ ' + msg);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '☁️ Sign In / নিরাপদ লগইন করুন';
+      }
+    };
+
+    window.copyUserUid = function () {
+      const uid = currentUser ? currentUser.uid : '';
+      if (!uid) return;
+      const temp = document.createElement('textarea');
+      temp.value = uid;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('✅ UID Copied / কপি হয়েছে: ' + uid);
+      } catch (e) {
+        showToast('UID: ' + uid);
+      }
+      document.body.removeChild(temp);
+    };
+
+    window.retryRoleVerification = async function () {
+      if (!currentUser) return;
+      showToast('🔄 Re-checking role / রোল যাচাই হচ্ছে...');
+      const roleInfo = await fetchUserRole(currentUser.uid);
+      if (roleInfo) {
+        activateAuthenticatedSession(currentUser, roleInfo.role, roleInfo.name);
+      } else {
+        showToast('⚠️ Role not found for UID / রোল পাওয়া যায়নি: ' + currentUser.uid);
+      }
+    };
+
+    window.logoutFirebaseUser = async function () {
+      try {
+        stopFirestoreListeners();
+        await signOut(auth);
+        closeModal();
+        showToast('Signed out / সাইন-আউট সম্পন্ন হয়েছে');
+      } catch (e) {
+        showToast('Sign out error / সাইন-আউট ত্রুটি');
+      }
+    };
+
+    function activateAuthenticatedSession(user, role, displayName) {
+      currentUser = user;
+      currentRole = role;
+      currentUser._roleName = displayName || (role === 'admin' ? 'Admin (মালিক)' : 'Manager (অফিস সহকারী)');
+
+      document.getElementById('missing-role-box').classList.add('hidden');
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-tabs-container').classList.remove('hidden');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+
+      const badge = document.getElementById('detected-role-badge');
+      badge.textContent = 'Role / রোল: ' + role.toUpperCase();
+      badge.className = role === 'admin' ? 'badge badge-green' : 'badge badge-amber';
+
+      document.getElementById('top-role-text').textContent =
+        role === 'admin' ? '👑 Admin • Account' : '🧑‍💼 Manager • Account';
+
+      startFirestoreListeners();
+      switchTab('dashboard');
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        currentUser = null;
+        currentRole = null;
+        stopFirestoreListeners();
+        store = { orders: [], inventory: [], cashbook: [], invLog: [] };
+        document.getElementById('app-tabs-container').classList.add('hidden');
+        document.getElementById('bottom-nav').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('missing-role-box').classList.add('hidden');
+        document.getElementById('top-role-text').textContent = '🔒 Login / লগইন';
+        const badge = document.getElementById('detected-role-badge');
+        badge.textContent = 'Role / রোল: Pending';
+        badge.className = 'badge badge-navy';
+        updateStatusPill('☁️ safe-wall-precast', true);
+        return;
+      }
+
+      currentUser = user;
+      const roleInfo = await fetchUserRole(user.uid);
+      if (!roleInfo) {
+        currentRole = null;
+        stopFirestoreListeners();
+        document.getElementById('app-tabs-container').classList.add('hidden');
+        document.getElementById('bottom-nav').classList.add('hidden');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('unassigned-uid-text').textContent = user.uid;
+        document.getElementById('missing-role-box').classList.remove('hidden');
+        const badge = document.getElementById('detected-role-badge');
+        badge.textContent = 'Role / রোল: Unauthorized';
+        badge.className = 'badge badge-red';
+        updateStatusPill('⚠️ Role Missing / রোল নেই', false);
+        return;
+      }
+
+      activateAuthenticatedSession(user, roleInfo.role, roleInfo.name);
+    });
+
+    // Tab Navigation
+    window.switchTab = function (tab) {
+      activeTab = tab;
+      ['dashboard', 'orders', 'inventory', 'cashbook'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tab);
+      });
+      renderCurrentTab();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    };
+
+    function renderCurrentTab() {
+      if (!currentRole) return;
+      if (activeTab === 'dashboard') renderDashboard();
+      else if (activeTab === 'orders') renderOrders();
+      else if (activeTab === 'inventory') renderInventory();
+      else if (activeTab === 'cashbook') renderCashbook();
+    }
+
+    // 1. Overview / Dashboard (Admin vs Manager RBAC)
+    function renderDashboard() {
+      const isAdmin = currentRole === 'admin';
+      let totalIncome = 0;
+      let totalExpense = 0;
+      store.cashbook.forEach((tx) => {
+        if (tx.type === 'income') totalIncome += Number(tx.amount) || 0;
+        else totalExpense += Number(tx.amount) || 0;
+      });
+      const netProfit = totalIncome - totalExpense;
+
+      let totalDue = 0;
+      let activeOrders = 0;
+      store.orders.forEach((o) => {
+        const balance = Math.max(0, (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0));
+        if (balance > 0) totalDue += balance;
+        if (o.status !== 'Paid') activeOrders++;
+      });
+
+      const lowItems = store.inventory.filter((p) => (Number(p.stock) || 0) <= (Number(p.minStock) || 0));
+      const tile = (label, val, color) => '<div style="background:#fff;border:1px solid #CBD5E1;border-radius:14px;padding:12px;"><div style="font-size:11px;color:#475569;font-weight:700;">' + label + '</div><div style="font-size:19px;font-weight:800;color:' + color + ';">' + val + '</div></div>';
+
+      let html = '<div class="card"><div class="card-title"><span>📊 Overview / ড্যাশবোর্ড</span><span class="badge ' + (isAdmin ? 'badge-green' : 'badge-amber') + '">' + (isAdmin ? 'ADMIN' : 'MANAGER') + '</span></div><div class="grid-2">';
+      if (isAdmin) {
+        html += tile('মোট আয় / Income', formatTk(totalIncome), '#059669');
+        html += tile('মোট ব্যয় / Expense', formatTk(totalExpense), '#DC2626');
+        html += tile('নিট স্থিতি / Net', formatTk(netProfit), netProfit >= 0 ? '#14365D' : '#DC2626');
+      }
+      html += tile('মোট বকেয়া / Due', formatTk(totalDue), '#DC2626');
+      html += tile('চলমান বিল / Active', String(activeOrders), '#14365D');
+      html += tile('কম স্টক / Low Stock', String(lowItems.length), lowItems.length ? '#DC2626' : '#059669');
+      html += '</div></div>';
+
+      html += '<div class="card"><div class="card-title"><span>⚠️ Low Stock / কম স্টক</span></div>';
+      if (!lowItems.length) html += '<p style="font-size:13px;color:#64748B;margin:0;">সব স্টক ঠিক আছে / All stock OK</p>';
+      lowItems.forEach((p) => {
+        html += '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;"><span style="font-size:13px;font-weight:700;">' + escapeHtml(p.name.split('/')[0].trim()) + '</span><span style="color:#DC2626;font-weight:800;">' + p.stock + ' / ' + p.minStock + '</span></div>';
+      });
+      html += '</div>';
+
+      const dueOrders = store.orders
+        .map((o) => ({ o, bal: Math.max(0, (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0)) }))
+        .filter((x) => x.bal > 0).sort((a, b) => b.bal - a.bal).slice(0, 5);
+      html += '<div class="card"><div class="card-title"><span>💰 Top Due / বকেয়া তালিকা</span></div>';
+      if (!dueOrders.length) html += '<p style="font-size:13px;color:#64748B;margin:0;">কোনো বকেয়া নেই / No dues</p>';
+      dueOrders.forEach((x) => {
+        html += '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;"><span style="font-size:13px;"><strong>' + escapeHtml(x.o.customerName) + '</strong> • ' + escapeHtml(x.o.invoiceNo) + '</span><strong style="color:#DC2626;">' + formatTk(x.bal) + '</strong></div>';
+      });
+      html += '</div>';
+
+      if (isAdmin) {
+        html += '<div class="card"><div class="card-title"><span>📒 Recent / সাম্প্রতিক লেনদেন</span></div>';
+        if (!store.cashbook.length) html += '<p style="font-size:13px;color:#64748B;margin:0;">কোনো লেনদেন নেই</p>';
+        store.cashbook.slice(0, 5).forEach((t) => {
+          const inc = t.type === 'income';
+          html += '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;"><span style="font-size:12px;">' + escapeHtml(t.date) + ' • ' + escapeHtml(t.note || t.category) + '</span><strong style="color:' + (inc ? '#059669' : '#DC2626') + ';">' + (inc ? '+' : '-') + formatTk(t.amount) + '</strong></div>';
+        });
+        html += '</div>';
+      }
+      document.getElementById('tab-dashboard').innerHTML = html;
+    }
+
+    // 2. Modern Commercial Bill / Estimate Builder & Printable Invoice Sheet
+    function computeEstimateTotals() {
+      const subtotal = draftLineItems.reduce((sum, item) => {
+        return sum + Math.max(0, (Number(item.qty) || 0) * (Number(item.rate) || 0));
+      }, 0);
+      const discountEl = document.getElementById('est-discount');
+      const advanceEl = document.getElementById('est-advance');
+      const discount = Math.max(0, Number(discountEl ? discountEl.value : 0) || 0);
+      const advance = Math.max(0, Number(advanceEl ? advanceEl.value : 0) || 0);
+      const netTotal = Math.max(0, subtotal - discount);
+      const balanceDue = Math.max(0, netTotal - advance);
+      return { subtotal, discount, advance, netTotal, balanceDue };
+    }
+
+    function normalizeDocStatusBadge(status) {
+      if (status === 'Paid') return '<span class="badge badge-green">Paid / পরিশোধিত</span>';
+      if (status === 'Confirmed') return '<span class="badge badge-amber">Confirmed / নিশ্চিত</span>';
+      return '<span class="badge badge-navy">Estimate / এস্টিমেট</span>';
+    }
+
+    function renderOrders() {
+      const isEstimate = docMode === 'estimate';
+      let html = '';
+
+      html += '<div class="card">';
+      html += '  <div class="card-title">';
+      html += '    <span>🧾 Modern Bill & Estimate Builder / বিল ও এস্টিমেট</span>';
+      html += '    <span class="badge badge-navy">Proprietor: তারেক রহমান মাহফুজ</span>';
+      html += '  </div>';
+
+      // Switch between Estimate and Final Bill
+      html += '  <div class="doc-type-switch">';
+      html += '    <button type="button" class="doc-type-btn ' + (isEstimate ? 'active' : '') + '" onclick="setDocMode(\'estimate\')">📐 Estimate / এস্টিমেট</button>';
+      html += '    <button type="button" class="doc-type-btn ' + (!isEstimate ? 'active' : '') + '" onclick="setDocMode(\'bill\')">🧾 Final Bill / চূড়ান্ত বিল</button>';
+      html += '  </div>';
+
+      // Client & Document Info
+      html += '  <div class="grid-2">';
+      html += '    <div class="form-group"><label class="form-label">Client / ক্রেতার নাম *</label><input id="ord-cust" class="input" placeholder="Client Name / ক্রেতার নাম" /></div>';
+      html += '    <div class="form-group"><label class="form-label">Mobile / মোবাইল নম্বর</label><input id="ord-phone" type="tel" class="input" placeholder="017XXXXXXXX" /></div>';
+      html += '  </div>';
+      html += '  <div class="grid-2">';
+      html += '    <div class="form-group"><label class="form-label">Project / প্রজেক্ট বা সাইট</label><input id="ord-addr" class="input" placeholder="e.g. Boundary Wall Project" /></div>';
+      html += '    <div class="form-group"><label class="form-label">Status / অবস্থা</label>';
+      html += '      <select id="ord-status" class="select">';
+      html += '        <option value="Estimate"' + (isEstimate ? ' selected' : '') + '>Estimate / এস্টিমেট</option>';
+      html += '        <option value="Confirmed"' + (!isEstimate ? ' selected' : '') + '>Confirmed / নিশ্চিত</option>';
+      html += '        <option value="Paid">Paid / পরিশোধিত</option>';
+      html += '      </select>';
+      html += '    </div>';
+      html += '  </div>';
+
+      // Quick Wall Calculator Helper (calculates slab & post quantities into line items)
+      html += '  <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:10px; margin-bottom:12px;">';
+      html += '    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">';
+      html += '      <strong style="font-size:12px; color:#14365D;">⚡ Quick Wall Span Helper / ওয়াল মাপ থেকে আইটেম হিসাব</strong>';
+      html += '      <button type="button" class="btn btn-amber btn-sm" onclick="applyWallSpanToLineItems()">Apply Span to Items / তালিকায় বসান</button>';
+      html += '    </div>';
+      html += '    <div class="grid-3">';
+      html += '      <div class="form-group" style="margin-bottom:0;"><label class="form-label">Length (ft) / দৈর্ঘ্য</label><input id="ord-len" type="number" class="input" value="70" oninput="recalcWall()" /></div>';
+      html += '      <div class="form-group" style="margin-bottom:0;"><label class="form-label">Height (ft) / উচ্চতা</label><input id="ord-hgt" type="number" class="input" value="6" oninput="recalcWall()" /></div>';
+      html += '      <div class="form-group" style="margin-bottom:0;"><label class="form-label">Post Span (ft) / দূরত্ব</label><input id="ord-spc" type="number" class="input" value="7" oninput="recalcWall()" /></div>';
+      html += '    </div>';
+      html += '    <div id="wall-calc-preview" style="font-size:12px; color:#334155; margin-top:8px; font-weight:700;"></div>';
+      html += '  </div>';
+
+      // Line Items Builder
+      html += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; flex-wrap:wrap;">';
+      html += '    <strong style="font-size:13px; color:#14365D;">📦 Line Items / আইটেমসমূহ</strong>';
+      html += '    <button type="button" class="btn btn-outline btn-sm" onclick="addLineItem()">+ Add Item / আইটেম যোগ</button>';
+      html += '  </div>';
+      html += '  <div id="line-items-container"></div>';
+
+      // Subtotal, Discount, Advance Paid & Balance Due
+      html += '  <div class="grid-2" style="margin-top:10px;">';
+      html += '    <div class="form-group"><label class="form-label">Discount (৳) / ছাড়</label><input id="est-discount" type="number" class="input" value="0" oninput="updateEstimateTotalsUI()" /></div>';
+      html += '    <div class="form-group"><label class="form-label">Advance Paid (৳) / অগ্রিম জমা</label><input id="est-advance" type="number" class="input" value="0" oninput="updateEstimateTotalsUI()" /></div>';
+      html += '  </div>';
+
+      html += '  <div id="est-totals-box" class="calc-summary"></div>';
+
+      html += '  <div class="grid-2" style="margin-top:10px;">';
+      html += '    <button type="button" class="btn btn-navy" onclick="saveNewOrder()">💾 Save to Firestore / সেভ করুন</button>';
+      html += '    <button type="button" class="btn btn-amber" onclick="previewDraftInvoice()">🖨️ Preview / Print Sheet</button>';
+      html += '  </div>';
+      html += '</div>';
+
+      // Saved Estimates & Bills List
+      html += '<div class="card">';
+      html += '  <div class="card-title"><span>📋 Saved Bills & Estimates / সংরক্ষিত তালিকা</span><span class="badge badge-navy">' + store.orders.length + '</span></div>';
+      if (store.orders.length === 0) {
+        html += '<p style="font-size:13px; color:#64748B;">No bills or estimates saved yet / এখনো কোনো বিল বা এস্টিমেট সেভ করা হয়নি।</p>';
+      } else {
+        store.orders.forEach((o) => {
+          const total = Number(o.totalBill) || 0;
+          const paid = Number(o.advancePaid) || 0;
+          const balance = Math.max(0, total - paid);
+          const docLabel = o.docType === 'bill' ? 'Final Bill / বিল' : 'Estimate / এস্টিমেট';
+
+          html += '<div class="list-item">';
+          html += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">';
+          html += '    <div>';
+          html += '      <span class="badge badge-navy">' + escapeHtml(o.invoiceNo) + '</span> ';
+          html += '      <span class="badge badge-amber">' + docLabel + '</span> ';
+          html += '      <strong style="font-size:14px;">' + escapeHtml(o.customerName) + '</strong>';
+          html += '      <div style="font-size:12px; color:#475569; margin-top:2px;">📞 ' + escapeHtml(o.customerPhone || 'N/A') + (o.siteAddress ? ' • 🏗️ ' + escapeHtml(o.siteAddress) : '') + '</div>';
+          html += '    </div>';
+          html += '    ' + normalizeDocStatusBadge(o.status);
+          html += '  </div>';
+          html += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid #E2E8F0; flex-wrap:wrap; gap:6px;">';
+          html += '    <div style="font-size:12px;">Net / মোট: <strong>' + formatTk(total) + '</strong> | Paid / জমা: <strong style="color:#059669;">' + formatTk(paid) + '</strong> | Balance / বাকি: <strong style="color:#DC2626;">' + formatTk(balance) + '</strong></div>';
+          html += '    <div style="display:flex; gap:5px; flex-wrap:wrap;">';
+          html += '      <button type="button" class="btn btn-outline btn-sm" onclick="openCashMemo(\'' + o.id + '\')">🖨️ Invoice / মেমো</button>';
+          html += '      <button type="button" class="btn btn-outline btn-sm" onclick="cycleOrderStatus(\'' + o.id + '\')">🔄 Status</button>';
+          if (balance > 0) {
+            html += '    <button type="button" class="btn btn-green btn-sm" onclick="collectDue(\'' + o.id + '\')">+ Pay Balance / জমা</button>';
+          }
+          if (currentRole === 'admin') {
+            html += '    <button type="button" class="btn btn-red btn-sm" onclick="deleteOrder(\'' + o.id + '\')">Delete / মুছুন</button>';
+          }
+          html += '    </div>';
+          html += '  </div>';
+          html += '</div>';
+        });
+      }
+      html += '</div>';
+
+      document.getElementById('tab-orders').innerHTML = html;
+      renderLineItemsEditor();
+      recalcWall();
+      updateEstimateTotalsUI();
+    }
+
+    window.setDocMode = function (mode) {
+      docMode = mode === 'bill' ? 'bill' : 'estimate';
+      renderOrders();
+    };
+
+    function renderLineItemsEditor() {
+      const container = document.getElementById('line-items-container');
+      if (!container) return;
+
+      container.innerHTML = draftLineItems.map((item, idx) => {
+        const lineTotal = Math.max(0, (Number(item.qty) || 0) * (Number(item.rate) || 0));
+        return (
+          '<div class="line-item-card">' +
+          '  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">' +
+          '    <span style="font-size:11px; font-weight:800; color:#14365D;">Item #' + (idx + 1) + ' • ' + formatTk(lineTotal) + '</span>' +
+          (draftLineItems.length > 1
+            ? '  <button type="button" class="btn btn-outline btn-sm" style="padding:3px 8px; color:#DC2626;" onclick="removeLineItem(\'' + item.id + '\')">✕ Remove</button>'
+            : '') +
+          '  </div>' +
+          '  <div class="form-group" style="margin-bottom:6px;">' +
+          '    <input class="input" style="padding:8px 10px; font-size:13px;" value="' + escapeHtml(item.name) + '" placeholder="Item description / বিবরণ" oninput="updateLineItemField(\'' + item.id + '\', \'name\', this.value)" />' +
+          '  </div>' +
+          '  <div class="grid-3">' +
+          '    <div><label class="form-label" style="font-size:11px;">Qty / পরিমাণ</label><input type="number" class="input" style="padding:7px 9px; font-size:13px;" value="' + item.qty + '" oninput="updateLineItemField(\'' + item.id + '\', \'qty\', this.value)" /></div>' +
+          '    <div><label class="form-label" style="font-size:11px;">Unit / একক</label><input class="input" style="padding:7px 9px; font-size:13px;" value="' + escapeHtml(item.unit) + '" oninput="updateLineItemField(\'' + item.id + '\', \'unit\', this.value)" /></div>' +
+          '    <div><label class="form-label" style="font-size:11px;">Rate (৳) / দর</label><input type="number" class="input" style="padding:7px 9px; font-size:13px;" value="' + item.rate + '" oninput="updateLineItemField(\'' + item.id + '\', \'rate\', this.value)" /></div>' +
+          '  </div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    window.addLineItem = function () {
+      draftLineItems.push({
+        id: 'li_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        name: 'Design Jali / Parking Tile / নতুন আইটেম',
+        qty: 1,
+        unit: 'Pcs',
+        rate: 0
+      });
+      renderLineItemsEditor();
+      updateEstimateTotalsUI();
+    };
+
+    window.removeLineItem = function (id) {
+      if (draftLineItems.length <= 1) return;
+      draftLineItems = draftLineItems.filter((x) => x.id !== id);
+      renderLineItemsEditor();
+      updateEstimateTotalsUI();
+    };
+
+    window.updateLineItemField = function (id, field, val) {
+      draftLineItems = draftLineItems.map((x) => {
+        if (x.id !== id) return x;
+        if (field === 'qty' || field === 'rate') {
+          return { ...x, [field]: Math.max(0, Number(val) || 0) };
+        }
+        return { ...x, [field]: val };
+      });
+      updateEstimateTotalsUI();
+    };
+
+    window.recalcWall = function () {
+      const len = Math.max(0, Number(document.getElementById('ord-len')?.value) || 0);
+      const hgt = Math.max(0, Number(document.getElementById('ord-hgt')?.value) || 0);
+      const spc = Math.max(1, Number(document.getElementById('ord-spc')?.value) || 7);
+
+      const sqft = Math.round(len * hgt);
+      const bays = len > 0 ? Math.ceil(len / spc) : 0;
+      const pillars = len > 0 ? bays + 1 : 0;
+      const slabs = bays * Math.ceil(hgt);
+
+      const box = document.getElementById('wall-calc-preview');
+      if (!box) return;
+      box.textContent = 'Area: ' + sqft + ' Sq.ft • Slabs (স্ল্যাব): ' + slabs + ' Pcs • Posts (পিলার): ' + pillars + ' Pcs';
+    };
+
+    window.applyWallSpanToLineItems = function () {
+      const len = Math.max(1, Number(document.getElementById('ord-len')?.value) || 70);
+      const hgt = Math.max(1, Number(document.getElementById('ord-hgt')?.value) || 6);
+      const spc = Math.max(1, Number(document.getElementById('ord-spc')?.value) || 7);
+      const bays = Math.ceil(len / spc);
+      const pillars = bays + 1;
+      const slabs = bays * Math.ceil(hgt);
+
+      draftLineItems = [
+        { id: 'li_slab_' + Date.now(), name: 'Precast Wall Slab (' + len + 'ft × ' + hgt + 'ft span) / ওয়াল স্ল্যাব', qty: slabs, unit: 'Pcs', rate: 480 },
+        { id: 'li_post_' + (Date.now() + 1), name: 'Slotted Concrete Post (' + spc + 'ft spacing) / স্লটেড পিলার', qty: pillars, unit: 'Pcs', rate: 950 },
+        { id: 'li_inst_' + (Date.now() + 2), name: 'Transport & Installation / পরিবহন ও ফিটিং', qty: 1, unit: 'Lot', rate: 6500 }
+      ];
+      renderLineItemsEditor();
+      updateEstimateTotalsUI();
+      showToast('✅ Slabs (' + slabs + ') & Posts (' + pillars + ') applied');
+    };
+
+    window.updateEstimateTotalsUI = function () {
+      const box = document.getElementById('est-totals-box');
+      if (!box) return;
+      const t = computeEstimateTotals();
+      box.innerHTML =
+        '<div class="calc-row"><span>Subtotal / মোট আইটেম মূল্য:</span><strong>' + formatTk(t.subtotal) + '</strong></div>' +
+        '<div class="calc-row"><span>Discount / ছাড়:</span><strong style="color:#059669;">- ' + formatTk(t.discount) + '</strong></div>' +
+        '<div class="calc-row calc-total"><span>Net Total / নিট বিল:</span><span>' + formatTk(t.netTotal) + '</span></div>' +
+        '<div class="calc-row"><span>Advance Paid / অগ্রিম জমা:</span><strong style="color:#059669;">' + formatTk(t.advance) + '</strong></div>' +
+        '<div class="calc-row" style="color:#DC2626; font-weight:800;"><span>Balance Due / বকেয়া:</span><span>' + formatTk(t.balanceDue) + '</span></div>';
+    };
+
+    function buildInvoiceSheetHtml(record) {
+      const items = Array.isArray(record.lineItems) ? record.lineItems : [];
+      const subtotal = items.reduce((sum, it) => sum + Math.max(0, (Number(it.qty) || 0) * (Number(it.rate) || 0)), 0);
+      const discount = Math.max(0, Number(record.discount) || 0);
+      const netTotal = Math.max(0, Number(record.totalBill) || (subtotal - discount));
+      const paid = Math.max(0, Number(record.advancePaid) || 0);
+      const balanceDue = Math.max(0, netTotal - paid);
+      const isBill = record.docType === 'bill';
+      const titleText = isBill ? 'FINAL BILL / চূড়ান্ত বিল' : 'ESTIMATE / এস্টিমেট';
+
+      const rowsHtml = items.map((it, idx) => {
+        const lineAmt = Math.max(0, (Number(it.qty) || 0) * (Number(it.rate) || 0));
+        return (
+          '<tr>' +
+          '  <td>' + (idx + 1) + '</td>' +
+          '  <td><strong>' + escapeHtml(it.name) + '</strong></td>' +
+          '  <td style="text-align:right;">' + (Number(it.qty) || 0) + ' ' + escapeHtml(it.unit || '') + '</td>' +
+          '  <td style="text-align:right;">' + formatTk(it.rate) + '</td>' +
+          '  <td style="text-align:right; font-weight:700;">' + formatTk(lineAmt) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+
+      return (
+        '<div id="print-area" class="invoice-sheet">' +
+        '  <div class="invoice-header-band">' +
+        '    <div>' +
+        '      <div style="font-size:19px; font-weight:800; color:#14365D;">SafeWall Precast (সেফ ওয়াল প্রিকাস্ট)</div>' +
+        '      <div style="font-size:12px; color:#334155;">মুক্তাগাছা, ময়মনসিংহ</div>' +
+        '      <div style="font-size:12px; color:#0F172A; font-weight:700;">প্রোপাইটর: তারেক রহমান মাহফুজ • ০১৯৭৮৭২৬৫০৫</div>' +
+        '    </div>' +
+        '    <div style="text-align:right;">' +
+        '      <div style="font-size:13px; font-weight:800; color:#14365D; background:#EFF6FF; padding:4px 10px; border-radius:8px; display:inline-block;">' + titleText + '</div>' +
+        '      <div style="font-size:12px; margin-top:4px;"><strong>No:</strong> ' + escapeHtml(record.invoiceNo) + '</div>' +
+        '      <div style="font-size:12px;"><strong>Date:</strong> ' + escapeHtml(record.date) + '</div>' +
+        '      <div style="margin-top:4px;">' + normalizeDocStatusBadge(record.status) + '</div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div style="display:flex; justify-content:space-between; gap:10px; background:#F8FAFC; padding:10px; border-radius:10px; margin-bottom:10px; font-size:12px; flex-wrap:wrap;">' +
+        '    <div><strong>Client / ক্রেতা:</strong> ' + escapeHtml(record.customerName || 'Walk-in Client') + '<br/><strong>Mobile:</strong> ' + escapeHtml(record.customerPhone || '-') + '</div>' +
+        '    <div style="text-align:right;"><strong>Project / সাইট:</strong> ' + escapeHtml(record.siteAddress || '-') + '</div>' +
+        '  </div>' +
+        '  <table class="invoice-table">' +
+        '    <thead><tr><th>#</th><th>Item / বিবরণ</th><th style="text-align:right;">Qty</th><th style="text-align:right;">Rate</th><th style="text-align:right;">Amount</th></tr></thead>' +
+        '    <tbody>' + rowsHtml + '</tbody>' +
+        '  </table>' +
+        '  <div style="display:flex; justify-content:flex-end;">' +
+        '    <div style="width:100%; max-width:260px; font-size:12px; line-height:1.75;">' +
+        '      <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span><strong>' + formatTk(subtotal) + '</strong></div>' +
+        '      <div style="display:flex; justify-content:space-between; color:#059669;"><span>Discount / ছাড়:</span><strong>- ' + formatTk(discount) + '</strong></div>' +
+        '      <div style="display:flex; justify-content:space-between; border-top:1.5px solid #14365D; margin-top:4px; padding-top:4px; font-size:14px; font-weight:800; color:#14365D;"><span>Net Total:</span><span>' + formatTk(netTotal) + '</span></div>' +
+        '      <div style="display:flex; justify-content:space-between; color:#059669;"><span>Advance Paid:</span><strong>' + formatTk(paid) + '</strong></div>' +
+        '      <div style="display:flex; justify-content:space-between; color:#DC2626; font-size:14px; font-weight:800;"><span>Balance Due:</span><span>' + formatTk(balanceDue) + '</span></div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div style="display:flex; justify-content:space-between; margin-top:26px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:11px; color:#475569;">' +
+        '    <span>Client Signature / ক্রেতার স্বাক্ষর</span>' +
+        '    <span>তারেক রহমান মাহফুজ (প্রোপাইটর)</span>' +
+        '  </div>' +
+        '</div>'
+      );
+    }
+
+    window.previewDraftInvoice = function () {
+      const cust = (document.getElementById('ord-cust')?.value || '').trim();
+      const phone = (document.getElementById('ord-phone')?.value || '').trim();
+      const addr = (document.getElementById('ord-addr')?.value || '').trim();
+      const status = document.getElementById('ord-status')?.value || (docMode === 'bill' ? 'Confirmed' : 'Estimate');
+      const t = computeEstimateTotals();
+
+      const draftRec = {
+        invoiceNo: (docMode === 'bill' ? 'BILL-' : 'EST-') + (1001 + store.orders.length),
+        date: todayStr(),
+        docType: docMode,
+        customerName: cust || 'ক্রেতার নাম',
+        customerPhone: phone,
+        siteAddress: addr,
+        status,
+        lineItems: draftLineItems,
+        discount: t.discount,
+        totalBill: t.netTotal,
+        advancePaid: t.advance
+      };
+
+      openModal(
+        (docMode === 'bill' ? 'Bill Preview / বিল প্রিভিউ' : 'Estimate Preview / এস্টিমেট প্রিভিউ'),
+        buildInvoiceSheetHtml(draftRec) +
+        '<button type="button" class="btn btn-navy btn-block" style="margin-top:12px;" onclick="window.print()">🖨️ Print / Save PDF</button>'
+      );
+    };
+
+    window.saveNewOrder = async function () {
+      const cust = (document.getElementById('ord-cust')?.value || '').trim();
+      if (!cust) { showToast('⚠️ Enter Client Name / ক্রেতার নাম লিখুন'); return; }
+      const phone = (document.getElementById('ord-phone')?.value || '').trim();
+      const addr = (document.getElementById('ord-addr')?.value || '').trim();
+      let status = document.getElementById('ord-status')?.value || 'Estimate';
+      const t = computeEstimateTotals();
+      if (t.netTotal > 0 && t.advance >= t.netTotal) status = 'Paid';
+      const prefix = docMode === 'bill' ? 'BILL-' : 'EST-';
+      const base = {
+        id: 'ord_' + Date.now(), date: todayStr(), docType: docMode,
+        customerName: cust, customerPhone: phone, siteAddress: addr, status,
+        lineItems: draftLineItems.map((x) => ({ ...x })),
+        subtotal: t.subtotal, discount: t.discount, totalBill: t.netTotal, advancePaid: t.advance
+      };
+      let inv = '';
+      const changes = {
+        orders: (items, data) => {
+          const maxNo = items.reduce((m, o) => Math.max(m, parseInt(String(o.invoiceNo || '').replace(/\D/g, ''), 10) || 0), 1000);
+          const no = Math.max(Number(data.lastNo) || 1000, maxNo) + 1; // never reuses a number, even after delete
+          inv = prefix + no;
+          return { items: [{ ...base, invoiceNo: inv }, ...items], lastNo: no };
+        }
+      };
+      if (t.advance > 0) {
+        changes.cashbook = (items) => [{
+          id: 'tx_' + Date.now(), date: todayStr(), type: 'income',
+          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: cust + ' (' + inv + ')', amount: t.advance
+        }, ...items];
+      }
+      if (await txApply(changes)) showToast('✅ ' + inv + ' saved / সেভ হয়েছে');
+    };
+
+    window.cycleOrderStatus = async function (orderId) {
+      const flow = ['Estimate', 'Confirmed', 'Paid'];
+      const ok = await txApply({ orders: (items) => items.map((o) => o.id === orderId ? { ...o, status: flow[(flow.indexOf(o.status) + 1) % flow.length] } : o) });
+      if (ok) showToast('Status updated / স্ট্যাটাস আপডেট হয়েছে');
+    };
+
+    window.collectDue = function (orderId) {
+      const ord = store.orders.find((o) => o.id === orderId);
+      if (!ord) return;
+      const balance = Math.max(0, (Number(ord.totalBill) || 0) - (Number(ord.advancePaid) || 0));
+      openModal('Collect Balance / বকেয়া জমা (' + ord.invoiceNo + ')',
+        '<p style="font-size:13px; margin-top:0;">Client / ক্রেতা: <strong>' + escapeHtml(ord.customerName) + '</strong><br/>Balance Due / বকেয়া: <strong style="color:#DC2626;">' + formatTk(balance) + '</strong></p>' +
+        '<div class="form-group"><label class="form-label">Payment Amount (৳) / জমা টাকা</label><input id="due-pay-amt" type="number" class="input" value="' + balance + '" /></div>' +
+        '<button type="button" class="btn btn-green btn-block" onclick="confirmCollectDue(\'' + orderId + '\')">Confirm Payment / জমা নিশ্চিত করুন</button>'
+      );
+    };
+
+    window.confirmCollectDue = async function (orderId) {
+      const amt = Math.max(0, Number(document.getElementById('due-pay-amt').value) || 0);
+      if (amt <= 0) return;
+      let paidNow = 0, label = '';
+      const ok = await txApply({
+        orders: (items) => items.map((o) => {
+          if (o.id !== orderId) return o;
+          const bal = Math.max(0, (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0));
+          paidNow = Math.min(amt, bal); // cannot over-collect
+          const updatedPaid = (Number(o.advancePaid) || 0) + paidNow;
+          label = (o.customerName || '') + ' (' + o.invoiceNo + ')';
+          return { ...o, advancePaid: updatedPaid, status: updatedPaid >= (Number(o.totalBill) || 0) ? 'Paid' : (o.status === 'Estimate' ? 'Confirmed' : o.status) };
+        }),
+        cashbook: (items) => paidNow > 0 ? [{
+          id: 'tx_' + Date.now(), date: todayStr(), type: 'income',
+          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: 'Payment / বকেয়া আদায়: ' + label, amount: paidNow
+        }, ...items] : items
+      });
+      if (ok) { closeModal(); showToast('✅ Payment recorded / জমা সম্পন্ন হয়েছে'); }
+    };
+
+    window.deleteOrder = async function (orderId) {
+      if (currentRole !== 'admin') return;
+      if (!confirm('Delete this record? / মুছে ফেলতে চান?')) return;
+      if (await txApply({ orders: (items) => items.filter((o) => o.id !== orderId) })) showToast('Record deleted / মুছে ফেলা হয়েছে');
+    };
+
+    window.openCashMemo = function (orderId) {
+      const o = store.orders.find((item) => item.id === orderId);
+      if (!o) return;
+      const fallbackItems = Array.isArray(o.lineItems) && o.lineItems.length > 0
+        ? o.lineItems
+        : [{
+            name: 'Precast Wall (' + (o.lengthFt || '') + '×' + (o.heightFt || '') + ' ft)',
+            qty: o.sqft || 1,
+            unit: 'Sq.ft',
+            rate: o.unitRate || o.totalBill || 0
+          }];
+      const normalizedRecord = { ...o, lineItems: fallbackItems };
+      openModal(
+        o.invoiceNo,
+        buildInvoiceSheetHtml(normalizedRecord) +
+        '<button type="button" class="btn btn-navy btn-block" style="margin-top:12px;" onclick="window.print()">🖨️ Print / Save PDF</button>'
+      );
+    };
+
+    // 3. Stock & Raw Materials / স্টক ও উৎপাদন
+    function renderInventory() {
+      let html = '';
+      html += '<div class="card">';
+      html += '  <div class="card-title"><span>📦 Stock & Raw Materials / স্টক ও উৎপাদন</span><span style="display:flex;gap:4px;flex-wrap:wrap;"><button type="button" class="btn btn-green btn-sm" onclick="openProduceModal()">🏭 Produce / উৎপাদন</button><button type="button" class="btn btn-navy btn-sm" onclick="openProductionModal()">+ Add / নতুন</button></span></div>';
+
+      if (store.inventory.length === 0) {
+        html += '<div style="background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:12px; padding:14px; text-align:center;">';
+        html += '  <p style="margin:0 0 10px 0; font-size:13px; color:#475569;">Inventory is currently empty. Add standard precast wall slabs, posts, blocks, tiles & raw materials or create your own items:</p>';
+        html += '  <button type="button" class="btn btn-amber" onclick="initStandardCatalog()">+ Load Standard Precast Catalog / ক্যাটালগ যুক্ত করুন</button>';
+        html += '</div>';
+      } else {
+        html += '<p style="font-size:12px; color:#475569; margin:0 0 10px 0;">Use <strong>+</strong> for production/purchase and <strong>-</strong> for delivery/consumption.</p>';
+        store.inventory.forEach((p) => {
+          const isLow = (Number(p.stock) || 0) <= (Number(p.minStock) || 0);
+          html += '<div class="list-item">';
+          html += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">';
+          html += '    <div>';
+          html += '      <span class="badge badge-navy">' + escapeHtml(p.category) + '</span> ';
+          if (isLow) html += '<span class="badge badge-red">⚠️ Low Stock / কম স্টক</span>';
+          html += '      <div style="font-weight:800; font-size:14px; margin-top:4px;">' + escapeHtml(p.name) + '</div>';
+          html += '      <div style="font-size:12px; color:#475569;">Rate / দর: ' + formatTk(p.rate) + ' / ' + escapeHtml(p.unit) + ' • Min / ন্যূনতম: ' + p.minStock + '</div>';
+          html += '    </div>';
+          html += '    <div style="text-align:right;">';
+          html += '      <div style="font-size:18px; font-weight:800; color:' + (isLow ? '#DC2626' : '#14365D') + ';">' + p.stock + '</div>';
+          html += '      <div style="font-size:11px; color:#64748B;">' + escapeHtml(p.unit) + '</div>';
+          html += '    </div>';
+          html += '  </div>';
+          if (!isRaw(p)) {
+            const rs = (p.recipe || []).map((r) => { const rw = store.inventory.find((x) => x.id === r.id); return rw ? rw.name.split('/')[0].trim() + ' ' + r.qty : ''; }).filter(Boolean).join(' • ');
+            html += '  <div style="font-size:11px;color:#475569;margin-top:6px;">📋 রেসিপি/১ ইউনিট: ' + (rs ? escapeHtml(rs) : '<em>সেট করা নেই</em>') + '</div>';
+            html += '  <div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-green btn-sm" style="flex:1;" onclick="openProduceModal(\'' + p.id + '\')">🏭 উৎপাদন</button><button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="openRecipeModal(\'' + p.id + '\')">📋 রেসিপি</button></div>';
+          }
+          html += '  <div style="display:flex; gap:6px; margin-top:9px; padding-top:8px; border-top:1px solid #E2E8F0; flex-wrap:wrap;">';
+          html += '    <button type="button" class="btn btn-green btn-sm" style="flex:1;" onclick="adjustStock(\'' + p.id + '\', 10)">+10</button>';
+          html += '    <button type="button" class="btn btn-amber btn-sm" style="flex:1;" onclick="adjustStock(\'' + p.id + '\', 1)">+1</button>';
+          html += '    <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="adjustStock(\'' + p.id + '\', -1)">-1</button>';
+          html += '    <button type="button" class="btn btn-red btn-sm" style="flex:1;" onclick="adjustStock(\'' + p.id + '\', -10)">-10</button>';
+          if (currentRole === 'admin') {
+            html += '  <button type="button" class="btn btn-outline btn-sm" style="color:#DC2626;" onclick="deleteProduct(\'' + p.id + '\')">✕</button>';
+          }
+          html += '  </div>';
+          html += '</div>';
+        });
+      }
+      html += '</div>';
+
+      if (store.invLog.length) {
+        html += '<div class="card"><div class="card-title"><span>🏭 Production Log / উৎপাদনের হিসাব</span></div>';
+        store.invLog.slice(0, 8).forEach((l) => {
+          html += '<div class="list-item"><div style="font-size:13px;font-weight:800;">' + escapeHtml(l.product) + ' × ' + l.qty + ' <span style="font-weight:500;color:#64748B;">• ' + escapeHtml(l.date) + '</span></div><div style="font-size:11px;color:#475569;">ব্যবহৃত: ' + escapeHtml((l.used || []).join(', ') || '—') + '</div></div>';
+        });
+        html += '</div>';
+      }
+
+      document.getElementById('tab-inventory').innerHTML = html;
+    }
+
+    window.initStandardCatalog = async function () {
+      const ok = await txApply({ inventory: (items) => items.length ? items : STANDARD_CATALOG.map((i) => ({ ...i, recipe: [] })) });
+      if (ok) showToast('✅ Standard catalog added / ক্যাটালগ যুক্ত হয়েছে');
+    };
+
+    window.adjustStock = async function (prodId, delta) {
+      let label = '';
+      const ok = await txApply({ inventory: (items) => items.map((p) => {
+        if (p.id !== prodId) return p;
+        const q = r3(Math.max(0, (Number(p.stock) || 0) + delta));
+        label = p.name.split('/')[0].trim() + ': ' + q + ' ' + p.unit;
+        return { ...p, stock: q };
+      }) });
+      if (ok && label) showToast(label);
+      return ok;
+    };
+
+    window.deleteProduct = async function (prodId) {
+      if (currentRole !== 'admin') return;
+      if (!confirm('Delete this item? / আইটেম মুছে ফেলতে চান?')) return;
+      const ok = await txApply({ inventory: (items) => items.filter((p) => p.id !== prodId)
+        .map((p) => Array.isArray(p.recipe) ? { ...p, recipe: p.recipe.filter((r) => r.id !== prodId) } : p) });
+      if (ok) showToast('Item deleted / আইটেম মুছে ফেলা হয়েছে');
+    };
+
+    window.openProductionModal = function () {
+      const opts = store.inventory.map(
+        (p) => '<option value="' + p.id + '">' + escapeHtml(p.name) + ' (' + escapeHtml(p.unit) + ')</option>'
+      ).join('');
+
+      let body = '';
+      if (store.inventory.length > 0) {
+        body +=
+          '<div class="form-group"><label class="form-label">Select Existing Item / পণ্য নির্বাচন করুন</label><select id="batch-prod" class="select">' + opts + '</select></div>' +
+          '<div class="form-group"><label class="form-label">Quantity / পরিমাণ</label><input id="batch-qty" type="number" class="input" value="25" /></div>' +
+          '<button type="button" class="btn btn-green btn-block" style="margin-bottom:14px;" onclick="saveBatchProduction()">✅ Add to Stock / স্টকে যোগ করুন</button>';
+      }
+
+      body +=
+        '<div style="' + (store.inventory.length > 0 ? 'border-top:1px solid #E2E8F0; padding-top:12px;' : '') + '">' +
+        '  <strong style="display:block; font-size:13px; color:#14365D; margin-bottom:8px;">Create New Item / নতুন পণ্য বা কাঁচামাল</strong>' +
+        '  <div class="form-group"><label class="form-label">Item Name / পণ্যের নাম *</label><input id="np-name" class="input" placeholder="e.g. Precast Slab / স্ল্যাব" /></div>' +
+        '  <div class="grid-3">' +
+        '    <div class="form-group"><label class="form-label">Category / ক্যাটাগরি</label><select id="np-cat" class="select"><option>Precast / রেডিমেড</option><option>Block & Tiles / ব্লক ও টাইলস</option><option>Raw Material / কাঁচামাল</option></select></div>' +
+        '    <div class="form-group"><label class="form-label">Unit / একক</label><input id="np-unit" class="input" value="Pcs / পিস" /></div>' +
+        '    <div class="form-group"><label class="form-label">Initial Stock / স্টক</label><input id="np-stock" type="number" class="input" value="0" /></div>' +
+        '  </div>' +
+        '  <div class="grid-2">' +
+        '    <div class="form-group"><label class="form-label">Min Alert / ন্যূনতম সীমা</label><input id="np-min" type="number" class="input" value="20" /></div>' +
+        '    <div class="form-group"><label class="form-label">Rate (৳) / দর</label><input id="np-rate" type="number" class="input" value="100" /></div>' +
+        '  </div>' +
+        '  <button type="button" class="btn btn-navy btn-block" onclick="saveNewProduct()">+ Save Item / সেভ করুন</button>' +
+        '</div>';
+
+      openModal('Stock & Production / স্টক ও উৎপাদন', body);
+    };
+
+    window.saveBatchProduction = async function () {
+      const pid = document.getElementById('batch-prod').value;
+      const qty = Math.max(1, Number(document.getElementById('batch-qty').value) || 0);
+      await adjustStock(pid, qty);
+      closeModal();
+    };
+
+    window.saveNewProduct = async function () {
+      const name = (document.getElementById('np-name').value || '').trim();
+      if (!name) { showToast('⚠️ Enter Item Name / পণ্যের নাম লিখুন'); return; }
+      const item = {
+        id: 'p_' + Date.now(), name,
+        category: document.getElementById('np-cat').value,
+        unit: (document.getElementById('np-unit').value || 'Pcs / পিস').trim(),
+        stock: Math.max(0, Number(document.getElementById('np-stock').value) || 0),
+        minStock: Math.max(0, Number(document.getElementById('np-min').value) || 10),
+        rate: Math.max(0, Number(document.getElementById('np-rate').value) || 0),
+        recipe: []
+      };
+      if (await txApply({ inventory: (items) => [...items, item] })) { closeModal(); showToast('✅ Item saved / আইটেম সেভ হয়েছে'); }
+    };
+
+    // Production with automatic raw-material deduction (Bill of Materials)
+    function calcProduction(pid, qty) {
+      const p = store.inventory.find((x) => x.id === pid);
+      if (!p) return null;
+      const lines = (p.recipe || []).map((r) => {
+        const raw = store.inventory.find((x) => x.id === r.id);
+        const need = r3(r.qty * qty), have = raw ? Number(raw.stock) || 0 : 0;
+        return { name: raw ? raw.name.split('/')[0].trim() : '(deleted)', unit: raw ? raw.unit.split('/')[0].trim() : '', need, have, ok: !!raw && have >= need };
+      });
+      return { p, lines, ok: lines.every((l) => l.ok) };
+    }
+
+    window.openProduceModal = function (pid) {
+      const prods = store.inventory.filter((p) => !isRaw(p));
+      if (!prods.length) { showToast('⚠️ আগে পণ্য যোগ করুন / Add a product first'); return; }
+      const opts = prods.map((p) => '<option value="' + p.id + '"' + (p.id === pid ? ' selected' : '') + '>' + escapeHtml(p.name) + '</option>').join('');
+      openModal('Produce / পণ্য উৎপাদন',
+        '<div class="form-group"><label class="form-label">Product / পণ্য</label><select id="prod-sel" class="select" onchange="previewProduction()">' + opts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Quantity / উৎপাদনের পরিমাণ</label><input id="prod-qty" type="number" class="input" value="10" oninput="previewProduction()" /></div>' +
+        '<div id="prod-preview" style="margin-bottom:10px;"></div>' +
+        '<button id="prod-btn" type="button" class="btn btn-green btn-block" onclick="confirmProduction()">🏭 Confirm / উৎপাদন নিশ্চিত করুন</button>');
+      previewProduction();
+    };
+
+    window.previewProduction = function () {
+      const qty = Math.max(0, Number(document.getElementById('prod-qty').value) || 0);
+      const c = calcProduction(document.getElementById('prod-sel').value, qty);
+      if (!c) return;
+      let h = c.lines.length ? '<div style="font-size:12px;font-weight:800;color:#14365D;margin-bottom:4px;">কাঁচামাল কাটা হবে / Will be deducted:</div>'
+        : '<p style="font-size:12px;color:#92400E;background:#FEF3C7;padding:8px;border-radius:8px;">⚠️ রেসিপি সেট নেই — কাঁচামাল কাটা হবে না।</p>';
+      c.lines.forEach((l) => {
+        h += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:' + (l.ok ? '#059669' : '#DC2626') + ';"><span>' + (l.ok ? '✅ ' : '❌ ') + escapeHtml(l.name) + '</span><strong>' + l.need + ' / আছে ' + l.have + ' ' + escapeHtml(l.unit) + '</strong></div>';
+      });
+      document.getElementById('prod-preview').innerHTML = h;
+      document.getElementById('prod-btn').disabled = qty <= 0 || !c.ok;
+    };
+
+    window.confirmProduction = async function () {
+      const pid = document.getElementById('prod-sel').value;
+      const qty = Math.max(0, Number(document.getElementById('prod-qty').value) || 0);
+      if (qty <= 0) return;
+      const ok = await txApply({ inventory: (items, data) => {
+        const prod = items.find((x) => x.id === pid);
+        if (!prod) throw userErr('❌ পণ্য পাওয়া যায়নি');
+        const need = {};
+        (prod.recipe || []).forEach((r) => { need[r.id] = r3((need[r.id] || 0) + r.qty * qty); });
+        const short = [];
+        const next = items.map((p) => {
+          if (p.id === pid) return { ...p, stock: r3((Number(p.stock) || 0) + qty) };
+          if (need[p.id] !== undefined) {
+            const have = Number(p.stock) || 0;
+            if (have < need[p.id]) short.push(p.name.split('/')[0].trim());
+            return { ...p, stock: r3(have - need[p.id]) };
+          }
+          return p;
+        });
+        if (short.length) throw userErr('❌ কাঁচামাল কম: ' + short.join(', '));
+        const used = Object.keys(need).map((id) => { const rp = items.find((x) => x.id === id); return rp ? rp.name.split('/')[0].trim() + ': ' + need[id] + ' ' + rp.unit.split('/')[0].trim() : ''; }).filter(Boolean);
+        const entry = { date: todayStr(), by: currentUser.email || '', product: prod.name.split('/')[0].trim(), qty, used };
+        return { items: next, log: [entry, ...(Array.isArray(data.log) ? data.log : [])].slice(0, 50) };
+      } });
+      if (ok) { closeModal(); showToast('✅ উৎপাদন সম্পন্ন, কাঁচামাল কাটা হয়েছে'); }
+    };
+
+    window.openRecipeModal = function (pid) {
+      const p = store.inventory.find((x) => x.id === pid);
+      if (!p) return;
+      const raws = store.inventory.filter(isRaw);
+      if (!raws.length) { showToast('⚠️ আগে কাঁচামাল যোগ করুন'); return; }
+      const cur = {};
+      (p.recipe || []).forEach((r) => { cur[r.id] = r.qty; });
+      const rows = raws.map((r) => '<div class="form-group"><label class="form-label">' + escapeHtml(r.name) + ' (' + escapeHtml(r.unit) + ')</label><input type="number" step="any" min="0" class="input rc-in" data-rid="' + r.id + '" value="' + (cur[r.id] || '') + '" placeholder="0" /></div>').join('');
+      openModal('Recipe / রেসিপি: ' + p.name.split('/')[0].trim(),
+        '<p style="font-size:12px;margin-top:0;color:#475569;">১ ইউনিট ' + escapeHtml(p.unit.split('/')[0].trim()) + ' তৈরিতে কত কাঁচামাল লাগে লিখুন (খালি = লাগে না)।</p>' + rows +
+        '<button type="button" class="btn btn-navy btn-block" onclick="saveRecipe(\'' + pid + '\')">💾 Save Recipe / সেভ করুন</button>');
+    };
+
+    window.saveRecipe = async function (pid) {
+      const recipe = [];
+      document.querySelectorAll('.rc-in').forEach((el) => { const q = Math.max(0, Number(el.value) || 0); if (q > 0) recipe.push({ id: el.dataset.rid, qty: q }); });
+      if (await txApply({ inventory: (items) => items.map((p) => p.id === pid ? { ...p, recipe } : p) })) { closeModal(); showToast('✅ Recipe saved / রেসিপি সেভ হয়েছে'); }
+    };
+
+    // 4. Cashbook / Income & Expense Ledger
+    function renderCashbook() {
+      let html = '';
+      html += '<div class="card">';
+      html += '  <div class="card-title">📒 Cashbook (Income & Expense) / ক্যাশবুক</div>';
+      html += '  <div class="grid-2">';
+      html += '    <div class="form-group"><label class="form-label">Type / লেনদেনের ধরন</label><select id="tx-type" class="select"><option value="income">➕ Income / আয় (বিক্রয়/জমা)</option><option value="expense">➖ Expense / ব্যয় (খরচ)</option></select></div>';
+      html += '    <div class="form-group"><label class="form-label">Amount (৳) / পরিমাণ *</label><input id="tx-amt" type="number" class="input" placeholder="5000" /></div>';
+      html += '  </div>';
+      html += '  <div class="grid-2">';
+      html += '    <div class="form-group"><label class="form-label">Category / খাত</label><select id="tx-cat" class="select"><option>Sales & Advance / বিক্রয় ও অগ্রিম জমা</option><option>Raw Material / কাঁচামাল ক্রয়</option><option>Labor / শ্রমিক মজুরি</option><option>Transport / পরিবহন</option><option>Utility & Office / বিদ্যুৎ ও অফিস খরচ</option></select></div>';
+      html += '    <div class="form-group"><label class="form-label">Note / বিবরণ</label><input id="tx-note" class="input" placeholder="Description / সংক্ষিপ্ত বিবরণ" /></div>';
+      html += '  </div>';
+      html += '  <button type="button" class="btn btn-navy btn-block" onclick="saveNewTx()">💾 Save Entry / ক্যাশবুকে সেভ করুন</button>';
+      html += '</div>';
+
+      html += '<div class="card">';
+      html += '  <div class="card-title"><span>Ledger / লেনদেনের খতিয়ান</span>';
+      html += '    <div style="display:flex; gap:4px; flex-wrap:wrap;">';
+      html += '      <button type="button" class="btn btn-sm ' + (cashFilter === 'all' ? 'btn-navy' : 'btn-outline') + '" onclick="setCashFilter(\'all\')">All / সব</button>';
+      html += '      <button type="button" class="btn btn-sm ' + (cashFilter === 'income' ? 'btn-green' : 'btn-outline') + '" onclick="setCashFilter(\'income\')">Income / আয়</button>';
+      html += '      <button type="button" class="btn btn-sm ' + (cashFilter === 'expense' ? 'btn-red' : 'btn-outline') + '" onclick="setCashFilter(\'expense\')">Expense / ব্যয়</button>';
+      html += '      <button type="button" class="btn btn-sm btn-amber" onclick="openLedgerPrintModal()">🖨️ Report</button>';
+      html += '    </div>';
+      html += '  </div>';
+
+      const filtered = store.cashbook.filter((t) => cashFilter === 'all' || t.type === cashFilter);
+      if (filtered.length === 0) {
+        html += '<p style="font-size:13px; color:#64748B;">No transactions found / কোনো লেনদেন পাওয়া যায়নি।</p>';
+      } else {
+        filtered.forEach((t) => {
+          const isInc = t.type === 'income';
+          html += '<div class="list-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
+          html += '  <div>';
+          html += '    <span class="badge ' + (isInc ? 'badge-green' : 'badge-red') + '">' + (isInc ? 'Income / আয়' : 'Expense / ব্যয়') + ' • ' + escapeHtml(t.category) + '</span>';
+          html += '    <div style="font-weight:700; font-size:13px; margin-top:3px;">' + escapeHtml(t.note || t.category) + '</div>';
+          html += '    <div style="font-size:11px; color:#64748B;">📅 ' + escapeHtml(t.date) + '</div>';
+          html += '  </div>';
+          html += '  <div style="text-align:right;">';
+          html += '    <div style="font-weight:800; font-size:15px; color:' + (isInc ? '#059669' : '#DC2626') + ';">' + (isInc ? '+' : '-') + formatTk(t.amount) + '</div>';
+          if (currentRole === 'admin') {
+            html += '  <button type="button" class="btn btn-outline btn-sm" style="margin-top:4px; color:#DC2626;" onclick="deleteTx(\'' + t.id + '\')">Delete / মুছুন</button>';
+          }
+          html += '  </div>';
+          html += '</div>';
+        });
+      }
+      html += '</div>';
+
+      document.getElementById('tab-cashbook').innerHTML = html;
+    }
+
+    window.setCashFilter = function (f) {
+      cashFilter = f;
+      renderCashbook();
+    };
+
+    window.saveNewTx = async function () {
+      const amt = Math.max(0, Number(document.getElementById('tx-amt').value) || 0);
+      if (amt <= 0) { showToast('⚠️ Enter valid amount / সঠিক পরিমাণ লিখুন'); return; }
+      const tx = {
+        id: 'tx_' + Date.now(), date: todayStr(),
+        type: document.getElementById('tx-type').value,
+        category: document.getElementById('tx-cat').value,
+        note: (document.getElementById('tx-note').value || '').trim(), amount: amt
+      };
+      if (await txApply({ cashbook: (items) => [tx, ...items] })) showToast('✅ Saved to cashbook / ক্যাশবুকে সেভ হয়েছে');
+    };
+
+    window.deleteTx = async function (txId) {
+      if (currentRole !== 'admin') return;
+      if (!confirm('Delete this entry? / লেনদেন মুছতে চান?')) return;
+      if (await txApply({ cashbook: (items) => items.filter((x) => x.id !== txId) })) showToast('Entry deleted / লেনদেন মুছে ফেলা হয়েছে');
+    };
+
+    window.openLedgerPrintModal = function () {
+      let rows = '';
+      let inc = 0;
+      let exp = 0;
+      store.cashbook.forEach((t) => {
+        if (t.type === 'income') inc += Number(t.amount) || 0;
+        else exp += Number(t.amount) || 0;
+        rows += '<tr><td style="padding:5px; border-bottom:1px solid #CBD5E1;">' + escapeHtml(t.date) + '</td><td style="padding:5px; border-bottom:1px solid #CBD5E1;">' + escapeHtml(t.category) + ' (' + escapeHtml(t.note || '-') + ')</td><td style="padding:5px; border-bottom:1px solid #CBD5E1; text-align:right; color:' + (t.type === 'income' ? '#059669' : '#DC2626') + ';">' + (t.type === 'income' ? '+' : '-') + formatTk(t.amount) + '</td></tr>';
+      });
+      const reportHtml =
+        '<div id="print-area" class="invoice-sheet" style="font-size:12px;">' +
+        '  <div style="text-align:center; border-bottom:2px solid #14365D; padding-bottom:6px; margin-bottom:8px;">' +
+        '    <strong style="font-size:17px; color:#14365D;">SafeWall Precast (সেফ ওয়াল প্রিকাস্ট) — Ledger Report</strong><br/>' +
+        '    <span>মুক্তাগাছা, ময়মনসিংহ • প্রোপাইটর: তারেক রহমান মাহফুজ • ০১৯৭৮৭২৬৫০৫</span>' +
+        '  </div>' +
+        '  <table class="invoice-table">' +
+        '    <thead><tr><th>Date / তারিখ</th><th>Category & Note</th><th style="text-align:right;">Amount</th></tr></thead>' +
+        '    <tbody>' + rows + '</tbody>' +
+        '  </table>' +
+        '  <div style="text-align:right; font-weight:700; line-height:1.6;">' +
+        '    <div>Total Income / মোট আয়: <span style="color:#059669;">' + formatTk(inc) + '</span></div>' +
+        '    <div>Total Expense / মোট ব্যয়: <span style="color:#DC2626;">' + formatTk(exp) + '</span></div>' +
+        (currentRole === 'admin' ? '<div>Net Balance / নিট স্থিতি: ' + formatTk(inc - exp) + '</div>' : '') +
+        '  </div>' +
+        '</div>' +
+        '<button type="button" class="btn btn-navy btn-block" style="margin-top:10px;" onclick="window.print()">🖨️ Print / Save PDF</button>';
+
+      openModal('Ledger Report / আর্থিক লেজার রিপোর্ট', reportHtml);
+    };
+
+    // 5. Account & JSON Backup / Restore (Admin Only)
+    window.openAccountModal = function () {
+      if (!currentUser || !currentRole) {
+        showToast('Please sign in first / প্রথমে লগইন করুন');
+        return;
+      }
+      const isAdmin = currentRole === 'admin';
+      let body = '';
+      body += '<div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:12px; margin-bottom:12px;">';
+      body += '  <div style="font-weight:800; color:#14365D;">' + (isAdmin ? '👑 ADMIN (মালিক)' : '🧑‍💼 MANAGER (অফিস সহকারী)') + '</div>';
+      body += '  <div style="font-size:12px; color:#334155;">Email / ইমেইল: <strong>' + escapeHtml(currentUser.email || '') + '</strong></div>';
+      body += '  <div style="font-size:11px; color:#64748B; margin-bottom:8px;">UID: <code>' + escapeHtml(currentUser.uid) + '</code></div>';
+      body += '  <button type="button" class="btn btn-red btn-block btn-sm" onclick="logoutFirebaseUser()">🚪 Sign Out / সাইন-আউট</button>';
+      body += '</div>';
+
+      if (isAdmin) {
+        body += '<div style="border:1px solid #CBD5E1; border-radius:12px; padding:12px;">';
+        body += '  <strong style="display:block; color:#14365D; margin-bottom:8px; font-size:13px;">💾 JSON Backup & Restore / ব্যাকআপ ও রিস্টোর</strong>';
+        body += '  <div class="grid-2">';
+        body += '    <button type="button" class="btn btn-amber btn-sm" onclick="exportBackupJSON()">⬇ Export JSON / ব্যাকআপ</button>';
+        body += '    <label class="btn btn-navy btn-sm" style="cursor:pointer;">⬆ Restore JSON / রিস্টোর<input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" /></label>';
+        body += '  </div>';
+        body += '</div>';
+      } else {
+        body += '<p style="font-size:12px; color:#92400E; background:#FEF3C7; padding:10px; border-radius:10px;">Delete, JSON backup export, and restore actions are restricted to Admin only.</p>';
+      }
+
+      openModal('Account & Security / অ্যাকাউন্ট', body);
+    };
+
+    window.exportBackupJSON = function () {
+      if (currentRole !== 'admin') return;
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        projectId: firebaseConfig.projectId,
+        orders: store.orders,
+        inventory: store.inventory,
+        cashbook: store.cashbook,
+        invLog: store.invLog
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SafeWall_Precast_Backup_' + todayStr() + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('✅ Backup downloaded / ব্যাকআপ ডাউনলোড হয়েছে');
+    };
+
+    window.importBackupJSON = function (ev) {
+      if (currentRole !== 'admin') return;
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        let parsed;
+        try { parsed = JSON.parse(e.target.result); } catch (err) { showToast('❌ Could not read file / ফাইল পড়া যায়নি'); return; }
+        if (!(parsed && Array.isArray(parsed.orders) && Array.isArray(parsed.inventory) && Array.isArray(parsed.cashbook))) {
+          showToast('❌ Invalid backup file / সঠিক ব্যাকআপ ফাইল নয়'); return;
+        }
+        if (!confirm('Replace ALL current data with this backup? / বর্তমান সব ডেটা বদলে যাবে, নিশ্চিত?')) return;
+        const ok = await txApply({
+          orders: () => parsed.orders,
+          inventory: () => ({ items: parsed.inventory, log: Array.isArray(parsed.invLog) ? parsed.invLog : [] }),
+          cashbook: () => parsed.cashbook
+        });
+        if (ok) { closeModal(); showToast('✅ Restored / রিস্টোর সম্পন্ন হয়েছে'); }
+      };
+      reader.readAsText(file);
+    };
+
+    window.openModal = function (title, htmlBody) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlBody;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    };
+
+    window.closeModal = function () {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    };
+  </script>
+</body>
+</html>
