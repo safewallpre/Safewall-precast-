@@ -901,6 +901,9 @@
           auditLog.cashbook = Array.isArray(data.audit) ? data.audit : [];
           extra.workers = Array.isArray(data.workers) ? data.workers : [];
           extra.projects = Array.isArray(data.projects) ? data.projects : [];
+          extra.customers = Array.isArray(data.customers) ? data.customers : [];
+          extra.opening = data.opening && typeof data.opening === 'object' ? data.opening : {};
+          extra.settings = (data.settings && typeof data.settings === 'object') ? data.settings : {};
           if (currentRole) renderCurrentTab();
         },
         (err) => {
@@ -913,7 +916,7 @@
     const isRaw = (p) => String(p.category || '').includes('Raw Material');
     const userErr = (m) => { const e = new Error(m); e.userMsg = m; return e; };
     const auditLog = { orders: [], cashbook: [] };
-    const extra = { purchases: [], workers: [], projects: [] };
+    const extra = { settings: {}, customers: [], purchases: [], workers: [], projects: [], opening: {} };
     const mkAudit = (data, msg) => [{ at: Date.now(), by: (currentUser && (currentUser.email || currentUser.uid)) || '', msg }, ...(Array.isArray(data.audit) ? data.audit : [])].slice(0, 100);
 
     // Atomic update: reads the LATEST server data, applies each fn(items, data), writes back in one transaction.
@@ -933,6 +936,7 @@
             tx.set(refs[i], { ...res, updatedAt: Date.now(), updatedBy: currentUser.uid }, { merge: true });
           });
         });
+        scheduleBackup();
         return true;
       } catch (err) {
         console.error('Firestore write failed:', err);
@@ -1120,8 +1124,9 @@
       html += tile('মোট বকেয়া / Due', formatTk(totalDue), '#DC2626');
       html += tile('চলমান বিল / Active', String(activeOrders), '#14365D');
       html += tile('কম স্টক / Low Stock', String(lowItems.length), lowItems.length ? '#DC2626' : '#059669');
-      html += '</div><button type="button" class="btn btn-navy btn-block" style="margin-top:10px;" onclick="openCustomers()">👥 ক্রেতা তালিকা ও বকেয়া / Customers</button>' + (isAdmin ? '<button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openPurchases()">🛒 কাঁচামাল কেনা ও সরবরাহকারী</button><button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openWorkers()">👷 শ্রমিক হাজিরা ও মজুরি</button><button type="button" class="btn btn-navy btn-block" style="margin-top:8px;" onclick="openProjects()">🏗️ প্রজেক্ট ও ফ্যাক্টরি খরচ</button>' : '') + '</div>';
+      html += '</div><button type="button" class="btn btn-green btn-block" style="margin-top:10px;" onclick="openMenu()">☰ মেনু: সরবরাহকারী, কর্মচারী, কাস্টমার, চালান, সব অ্যাকাউন্ট</button><button type="button" class="btn btn-navy btn-block" style="margin-top:10px;" onclick="openCustomers()">👥 ক্রেতা তালিকা ও বকেয়া / Customers</button>' + (isAdmin ? '<button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openPurchases()">🛒 কাঁচামাল কেনা ও সরবরাহকারী</button><button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openWorkers()">👷 শ্রমিক হাজিরা ও মজুরি</button><button type="button" class="btn btn-navy btn-block" style="margin-top:8px;" onclick="openProjects()">🏗️ প্রজেক্ট ও ফ্যাক্টরি খরচ</button><button type="button" class="btn btn-outline btn-block" style="margin-top:8px;" onclick="openSettings()">⚙️ সেটিংস: পেমেন্ট নাম্বার, QR, সরবরাহকারী, ব্যাকআপ</button>' : '') + '</div>';
 
+      html += dueAlertCard();
       html += '<div class="card"><div class="card-title"><span>⚠️ Low Stock / কম স্টক</span></div>';
       if (!lowItems.length) html += '<p style="font-size:13px;color:#64748B;margin:0;">সব স্টক ঠিক আছে / All stock OK</p>';
       lowItems.forEach((p) => {
@@ -1149,6 +1154,7 @@
         html += '</div>';
       }
       if (isAdmin) {
+        html += accountsCard(); html += capitalCard();
         const mo = {};
         store.cashbook.forEach((t) => { const k = String(t.date || '').slice(0, 7); if (!k) return; mo[k] = mo[k] || { i: 0, e: 0 }; if (t.type === 'income') mo[k].i += Number(t.amount) || 0; else mo[k].e += Number(t.amount) || 0; });
         html += '<div class="card"><div class="card-title"><span>📈 Monthly Report / মাসিক হিসাব</span></div>';
@@ -1222,6 +1228,7 @@
       html += '    </div>';
       html += '  </div>';
       html += '  <div class="form-group"><label class="form-label">🏗️ Project / প্রজেক্ট (আয়-খরচের হিসাবের জন্য)</label><select id="ord-proj" class="select">' + projOptions('') + '</select></div>';
+      html += '  <div class="grid-2"><div class="form-group"><label class="form-label">অগ্রিম কোন মাধ্যমে</label><select id="ord-method" class="select">' + methodOptions('cash') + '</select></div><div class="form-group"><label class="form-label">⏰ বকেয়া পরিশোধের তারিখ</label><input id="ord-due" type="date" class="input" /></div></div>';
 
       // Quick Wall Calculator Helper (calculates slab & post quantities into line items)
       html += '  <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:10px; margin-bottom:12px;">';
@@ -1273,6 +1280,7 @@
 
           html += '<div class="list-item ord-card" data-s="' + escapeHtml(((o.invoiceNo || '') + ' ' + (o.customerName || '') + ' ' + (o.customerPhone || '')).toLowerCase()) + '"' + (o.voided ? ' style="opacity:.6;"' : '') + '>';
           if (o.voided) html += '<div style="font-size:11px;font-weight:800;color:#DC2626;">🚫 বাতিল / VOID</div>';
+          { const bl = Math.max(0, (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0)); if (!o.voided && o.dueDate && bl > 0) html += '<div style="font-size:11px;font-weight:800;color:' + (o.dueDate < todayStr() ? '#DC2626' : '#B45309') + ';">⏰ বকেয়া পরিশোধের তারিখ: ' + escapeHtml(o.dueDate) + (o.dueDate < todayStr() ? ' (মেয়াদ পেরিয়েছে)' : '') + '</div>'; }
           html += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">';
           html += '    <div>';
           html += '      <span class="badge badge-navy">' + escapeHtml(o.invoiceNo) + '</span> ';
@@ -1473,7 +1481,7 @@
         '      <div style="display:flex; justify-content:space-between; color:#DC2626; font-size:14px; font-weight:800;"><span>Balance Due:</span><span>' + formatTk(balanceDue) + '</span></div>' +
         '    </div>' +
         '  </div>' +
-        '  <div style="display:flex; justify-content:space-between; margin-top:26px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:11px; color:#475569;">' +
+        payBlock() + '  <div style="display:flex; justify-content:space-between; margin-top:26px; padding-top:10px; border-top:1px dashed #CBD5E1; font-size:11px; color:#475569;">' +
         '    <span>Client Signature / ক্রেতার স্বাক্ষর</span>' +
         '    <span>তারেক রহমান মাহফুজ (প্রোপাইটর)</span>' +
         '  </div>' +
@@ -1520,7 +1528,7 @@
       const prefix = docMode === 'bill' ? 'BILL-' : 'EST-';
       const base = {
         id: 'ord_' + Date.now(), date: todayStr(), docType: docMode,
-        customerName: cust, customerPhone: phone, siteAddress: addr, status, projectId: (document.getElementById('ord-proj') || {}).value || '',
+        customerName: cust, customerPhone: phone, siteAddress: addr, status, projectId: (document.getElementById('ord-proj') || {}).value || '', dueDate: (document.getElementById('ord-due') || {}).value || '',
         lineItems: draftLineItems.map((x) => ({ ...x })),
         subtotal: t.subtotal, discount: t.discount, totalBill: t.netTotal, advancePaid: t.advance
       };
@@ -1536,7 +1544,7 @@
       if (t.advance > 0) {
         changes.cashbook = (items) => [{
           id: 'tx_' + Date.now(), date: todayStr(), type: 'income',
-          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: cust + ' (' + inv + ')', amount: t.advance, project: base.projectId
+          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: cust + ' (' + inv + ')', amount: t.advance, project: base.projectId, method: (document.getElementById('ord-method') || {}).value || 'cash'
         }, ...items];
       }
       if (await txApply(changes)) showToast('✅ ' + inv + ' saved / সেভ হয়েছে');
@@ -1554,7 +1562,7 @@
       const balance = Math.max(0, (Number(ord.totalBill) || 0) - (Number(ord.advancePaid) || 0));
       openModal('Collect Balance / বকেয়া জমা (' + ord.invoiceNo + ')',
         '<p style="font-size:13px; margin-top:0;">Client / ক্রেতা: <strong>' + escapeHtml(ord.customerName) + '</strong><br/>Balance Due / বকেয়া: <strong style="color:#DC2626;">' + formatTk(balance) + '</strong></p>' +
-        '<div class="form-group"><label class="form-label">Payment Amount (৳) / জমা টাকা</label><input id="due-pay-amt" type="number" class="input" value="' + balance + '" /></div>' +
+        '<div class="form-group"><label class="form-label">Payment Amount (৳) / জমা টাকা</label><input id="due-pay-amt" type="number" class="input" value="' + balance + '" /></div>' + '<div class="grid-2"><div class="form-group"><label class="form-label">মাধ্যম</label><select id="due-method" class="select">' + methodOptions('cash') + '</select></div><div class="form-group"><label class="form-label">⏰ পরবর্তী তারিখ</label><input id="due-next" type="date" class="input" value="' + (ord.dueDate || '') + '" /></div></div>' +
         '<button type="button" class="btn btn-green btn-block" onclick="confirmCollectDue(\'' + orderId + '\')">Confirm Payment / জমা নিশ্চিত করুন</button>'
       );
     };
@@ -1570,11 +1578,11 @@
           paidNow = Math.min(amt, bal); // cannot over-collect
           const updatedPaid = (Number(o.advancePaid) || 0) + paidNow;
           label = (o.customerName || '') + ' (' + o.invoiceNo + ')'; pj = o.projectId || '';
-          return { ...o, advancePaid: updatedPaid, status: updatedPaid >= (Number(o.totalBill) || 0) ? 'Paid' : (o.status === 'Estimate' ? 'Confirmed' : o.status) };
+          return { ...o, dueDate: (document.getElementById('due-next') || {}).value || o.dueDate || '', advancePaid: updatedPaid, status: updatedPaid >= (Number(o.totalBill) || 0) ? 'Paid' : (o.status === 'Estimate' ? 'Confirmed' : o.status) };
         }),
         cashbook: (items) => paidNow > 0 ? [{
           id: 'tx_' + Date.now(), date: todayStr(), type: 'income',
-          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: 'Payment / বকেয়া আদায়: ' + label, amount: paidNow, project: pj
+          category: 'Sales & Advance / বিক্রয় ও অগ্রিম জমা', note: 'Payment / বকেয়া আদায়: ' + label, amount: paidNow, project: pj, method: (document.getElementById('due-method') || {}).value || 'cash'
         }, ...items] : items
       });
       if (ok) { closeModal(); showToast('✅ Payment recorded / জমা সম্পন্ন হয়েছে'); }
@@ -1636,6 +1644,7 @@
           if (!isRaw(p)) {
             const rs = (p.recipe || []).map((r) => { const rw = store.inventory.find((x) => x.id === r.id); return rw ? rw.name.split('/')[0].trim() + ' ' + r.qty : ''; }).filter(Boolean).join(' • ');
             html += '  <div style="font-size:11px;color:#475569;margin-top:6px;">📋 রেসিপি/১ ইউনিট: ' + (rs ? escapeHtml(rs) : '<em>সেট করা নেই</em>') + '</div>';
+            html += costLine(p);
             html += '  <div style="display:flex;gap:6px;margin-top:6px;"><button type="button" class="btn btn-green btn-sm" style="flex:1;" onclick="openProduceModal(\'' + p.id + '\')">🏭 উৎপাদন</button><button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="openRecipeModal(\'' + p.id + '\')">📋 রেসিপি</button></div>';
           }
           html += '  <div style="display:flex; gap:6px; margin-top:9px; padding-top:8px; border-top:1px solid #E2E8F0; flex-wrap:wrap;">';
@@ -1655,7 +1664,7 @@
       if (store.invLog.length) {
         html += '<div class="card"><div class="card-title"><span>🏭 Production Log / উৎপাদনের হিসাব</span></div>';
         store.invLog.slice(0, 8).forEach((l) => {
-          html += '<div class="list-item"><div style="font-size:13px;font-weight:800;">' + escapeHtml(l.product) + ' × ' + l.qty + ' <span style="font-weight:500;color:#64748B;">• ' + escapeHtml(l.date) + '</span></div><div style="font-size:11px;color:#475569;">ব্যবহৃত: ' + escapeHtml((l.used || []).join(', ') || '—') + '</div></div>';
+          html += '<div class="list-item"><div style="font-size:13px;font-weight:800;">' + escapeHtml(l.product) + ' × ' + l.qty + (l.cost ? ' • খরচ ' + formatTk(l.cost) : '') + ' <span style="font-weight:500;color:#64748B;">• ' + escapeHtml(l.date) + '</span></div><div style="font-size:11px;color:#475569;">ব্যবহৃত: ' + escapeHtml((l.used || []).join(', ') || '—') + '</div></div>';
         });
         html += '</div>';
       }
@@ -1775,6 +1784,7 @@
       c.lines.forEach((l) => {
         h += '<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:' + (l.ok ? '#059669' : '#DC2626') + ';"><span>' + (l.ok ? '✅ ' : '❌ ') + escapeHtml(l.name) + '</span><strong>' + l.need + ' / আছে ' + l.have + ' ' + escapeHtml(l.unit) + '</strong></div>';
       });
+      const uc = unitCost(c.p); h += '<div style="margin-top:6px;padding:8px;background:#F1F5F9;border-radius:8px;font-size:12px;">💰 কাঁচামাল ' + formatTk(uc.raw * qty) + ' + লেবার ' + formatTk(uc.labor * qty) + ' + অফিস ' + formatTk(uc.oh * qty) + ' = <strong>মোট ' + formatTk(uc.total * qty) + '</strong> (প্রতি ইউনিট ' + formatTk(uc.total) + ')</div>';
       document.getElementById('prod-preview').innerHTML = h;
       document.getElementById('prod-btn').disabled = qty <= 0 || !c.ok;
     };
@@ -1800,7 +1810,7 @@
         });
         if (short.length) throw userErr('❌ কাঁচামাল কম: ' + short.join(', '));
         const used = Object.keys(need).map((id) => { const rp = items.find((x) => x.id === id); return rp ? rp.name.split('/')[0].trim() + ': ' + need[id] + ' ' + rp.unit.split('/')[0].trim() : ''; }).filter(Boolean);
-        const entry = { date: todayStr(), by: currentUser.email || '', product: prod.name.split('/')[0].trim(), qty, used };
+        const entry = { date: todayStr(), by: currentUser.email || '', product: prod.name.split('/')[0].trim(), qty, used, cost: r3(unitCost(prod).total * qty) };
         return { items: next, log: [entry, ...(Array.isArray(data.log) ? data.log : [])].slice(0, 50) };
       } });
       if (ok) { closeModal(); showToast('✅ উৎপাদন সম্পন্ন, কাঁচামাল কাটা হয়েছে'); }
@@ -1816,13 +1826,14 @@
       const rows = raws.map((r) => '<div class="form-group"><label class="form-label">' + escapeHtml(r.name) + ' (' + escapeHtml(r.unit) + ')</label><input type="number" step="any" min="0" class="input rc-in" data-rid="' + r.id + '" value="' + (cur[r.id] || '') + '" placeholder="0" /></div>').join('');
       openModal('Recipe / রেসিপি: ' + p.name.split('/')[0].trim(),
         '<p style="font-size:12px;margin-top:0;color:#475569;">১ ইউনিট ' + escapeHtml(p.unit.split('/')[0].trim()) + ' তৈরিতে কত কাঁচামাল লাগে লিখুন (খালি = লাগে না)।</p>' + rows +
+        '<div class="grid-2"><div class="form-group"><label class="form-label">👷 লেবার/ইউনিট ৳</label><input id="rc-labor" type="number" class="input" value="' + (p.laborCost || '') + '" /></div><div class="form-group"><label class="form-label">🏢 অফিস খরচ/ইউনিট ৳</label><input id="rc-oh" type="number" class="input" value="' + (p.overheadCost || '') + '" /></div></div>' +
         '<button type="button" class="btn btn-navy btn-block" onclick="saveRecipe(\'' + pid + '\')">💾 Save Recipe / সেভ করুন</button>');
     };
 
     window.saveRecipe = async function (pid) {
       const recipe = [];
       document.querySelectorAll('.rc-in').forEach((el) => { const q = Math.max(0, Number(el.value) || 0); if (q > 0) recipe.push({ id: el.dataset.rid, qty: q }); });
-      if (await txApply({ inventory: (items) => items.map((p) => p.id === pid ? { ...p, recipe } : p) })) { closeModal(); showToast('✅ Recipe saved / রেসিপি সেভ হয়েছে'); }
+      if (await txApply({ inventory: (items) => items.map((p) => p.id === pid ? { ...p, recipe, laborCost: Math.max(0, Number(document.getElementById('rc-labor').value) || 0), overheadCost: Math.max(0, Number(document.getElementById('rc-oh').value) || 0) } : p) })) { closeModal(); showToast('✅ Recipe saved / রেসিপি সেভ হয়েছে'); }
     };
 
     // Admin edit: bills (name/phone/address/date/discount/status) with edit log
@@ -1836,7 +1847,7 @@
       openModal('Edit / এডিট: ' + escapeHtml(o.invoiceNo),
         f('ক্রেতার নাম', 'eo-name', o.customerName) + f('ফোন', 'eo-phone', o.customerPhone) + f('ঠিকানা', 'eo-addr', o.siteAddress) +
         f('তারিখ / Date', 'eo-date', o.date, 'date') + f('ছাড় / Discount', 'eo-disc', o.discount || 0, 'number') +
-        '<div class="form-group"><label class="form-label">Project / প্রজেক্ট</label><select id="eo-proj" class="select">' + projOptions(o.projectId || '') + '</select></div>' + liRows + '<div class="form-group"><label class="form-label">Status</label><select id="eo-status" class="select">' + st + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Project / প্রজেক্ট</label><select id="eo-proj" class="select">' + projOptions(o.projectId || '') + '</select></div>' + f('⏰ বকেয়া পরিশোধের তারিখ', 'eo-due', o.dueDate || '', 'date') + liRows + '<div class="form-group"><label class="form-label">Status</label><select id="eo-status" class="select">' + st + '</select></div>' +
         '<p style="font-size:11px;color:#64748B;">মোট বিল = সাবটোটাল − ছাড়। প্রতিটি পরিবর্তন Edit Log-এ জমা থাকবে।</p>' +
         '<button type="button" class="btn btn-navy btn-block" onclick="saveEditOrder(\'' + id + '\')">💾 Save / সেভ করুন</button>');
     };
@@ -1853,8 +1864,8 @@
           const ns = [...document.querySelectorAll('.eo-n')], nq = [...document.querySelectorAll('.eo-q')], nu = [...document.querySelectorAll('.eo-u')], nr = [...document.querySelectorAll('.eo-r')];
           const li = (o.lineItems || []).map((x, i) => ns[i] ? { ...x, name: ns[i].value.trim() || x.name, qty: Math.max(0, Number(nq[i].value) || 0), unit: nu[i].value.trim(), rate: Math.max(0, Number(nr[i].value) || 0) } : x);
           const sub = li.reduce((s, x) => s + (Number(x.qty) || 0) * (Number(x.rate) || 0), 0);
-          const n = { ...o, customerName: v('eo-name').trim() || o.customerName, customerPhone: v('eo-phone').trim(), siteAddress: v('eo-addr').trim(), date: v('eo-date') || o.date, projectId: v('eo-proj'), lineItems: li, subtotal: sub, discount: disc, totalBill: Math.max(0, sub - disc), status: v('eo-status') };
-          ['customerName', 'customerPhone', 'siteAddress', 'projectId', 'date', 'subtotal', 'discount', 'totalBill', 'status'].forEach((k) => { if (String(o[k] == null ? '' : o[k]) !== String(n[k] == null ? '' : n[k])) ch.push(k + ': ' + (o[k] == null ? '' : o[k]) + ' → ' + n[k]); });
+          const n = { ...o, customerName: v('eo-name').trim() || o.customerName, customerPhone: v('eo-phone').trim(), siteAddress: v('eo-addr').trim(), date: v('eo-date') || o.date, projectId: v('eo-proj'), dueDate: v('eo-due'), lineItems: li, subtotal: sub, discount: disc, totalBill: Math.max(0, sub - disc), status: v('eo-status') };
+          ['customerName', 'customerPhone', 'siteAddress', 'projectId', 'dueDate', 'date', 'subtotal', 'discount', 'totalBill', 'status'].forEach((k) => { if (String(o[k] == null ? '' : o[k]) !== String(n[k] == null ? '' : n[k])) ch.push(k + ': ' + (o[k] == null ? '' : o[k]) + ' → ' + n[k]); });
           if (JSON.stringify(o.lineItems) !== JSON.stringify(n.lineItems)) ch.push('আইটেম/দর পরিবর্তন');
           return n;
         });
@@ -1869,7 +1880,7 @@
       const t = store.cashbook.find((x) => x.id === id);
       if (!t) return;
       const f = (label, idv, val, type) => '<div class="form-group"><label class="form-label">' + label + '</label><input id="' + idv + '" type="' + (type || 'text') + '" class="input" value="' + escapeHtml(String(val == null ? '' : val)) + '" /></div>';
-      openModal('Edit / লেনদেন এডিট', f('তারিখ / Date', 'et-date', t.date, 'date') + f('টাকা / Amount', 'et-amt', t.amount, 'number') + f('বিবরণ / Note', 'et-note', t.note || '') + '<div class="form-group"><label class="form-label">Project / স্থান</label><select id="et-proj" class="select">' + projOptions(t.project || '') + '</select></div>' +
+      openModal('Edit / লেনদেন এডিট', f('তারিখ / Date', 'et-date', t.date, 'date') + f('টাকা / Amount', 'et-amt', t.amount, 'number') + f('বিবরণ / Note', 'et-note', t.note || '') + '<div class="form-group"><label class="form-label">Project / স্থান</label><select id="et-proj" class="select">' + projOptions(t.project || '') + '</select></div>' + '<div class="form-group"><label class="form-label">Payment / মাধ্যম</label><select id="et-method" class="select">' + methodOptions(t.method || 'cash') + '</select></div>' +
         '<button type="button" class="btn btn-navy btn-block" onclick="saveEditTx(\'' + id + '\')">💾 Save / সেভ করুন</button>');
     };
 
@@ -1881,7 +1892,7 @@
         let msg = '';
         const next = items.map((t) => {
           if (t.id !== id) return t;
-          const n = { ...t, date: document.getElementById('et-date').value || t.date, amount: amt, note: document.getElementById('et-note').value.trim(), project: document.getElementById('et-proj').value };
+          const n = { ...t, date: document.getElementById('et-date').value || t.date, amount: amt, note: document.getElementById('et-note').value.trim(), project: document.getElementById('et-proj').value, method: document.getElementById('et-method').value };
           msg = 'ক্যাশবুক এডিট | তারিখ ' + t.date + '→' + n.date + '; টাকা ' + t.amount + '→' + n.amount + '; ' + (t.note || '') + '→' + n.note;
           return n;
         });
@@ -1974,9 +1985,9 @@
         '<div style="font-weight:800;font-size:12px;margin-bottom:4px;">🏭 সরবরাহকারীর বকেয়া</div>' + dueHtml +
         '<div style="font-weight:800;font-size:12px;margin:10px 0 4px;">➕ নতুন ক্রয়</div>' +
         '<div class="form-group"><select id="pu-raw" class="select">' + opts + '</select></div>' +
-        '<div class="form-group"><input id="pu-sup" class="input" placeholder="সরবরাহকারীর নাম" /></div>' +
+        '<div class="form-group"><input id="pu-sup" class="input" list="sup-dl" placeholder="সরবরাহকারীর নাম" /><datalist id="sup-dl">' + ((extra.settings.suppliers || []).map((s) => '<option value="' + escapeHtml(s.name) + '">').join('')) + '</datalist></div>' +
         '<div class="grid-3"><input id="pu-qty" type="number" class="input" placeholder="পরিমাণ" /><input id="pu-rate" type="number" class="input" placeholder="দর" /><input id="pu-paid" type="number" class="input" placeholder="নগদ দিলাম" /></div>' +
-        '<div class="form-group" style="margin-top:8px;"><label class="form-label">Project / কোথায় লাগবে</label><select id="pu-proj" class="select">' + projOptions('') + '</select></div>' +
+        '<div class="form-group" style="margin-top:8px;"><label class="form-label">Project / কোথায় লাগবে</label><select id="pu-proj" class="select">' + projOptions('') + '</select></div>' + '<div class="form-group"><label class="form-label">Payment / মাধ্যম</label><select id="pu-method" class="select">' + methodOptions('cash') + '</select></div>' +
         '<button type="button" class="btn btn-navy btn-block" style="margin-top:10px;" onclick="savePurchase()">💾 সেভ (স্টক বাড়বে)</button>');
     };
 
@@ -1992,7 +2003,7 @@
         const next = items.map((p) => { if (p.id !== rid) return p; rname = p.name.split('/')[0].trim(); return { ...p, stock: r3((Number(p.stock) || 0) + qty), rate: rate || p.rate }; });
         return { items: next, purchases: [{ id: 'pu_' + Date.now(), date: todayStr(), supplier: sup, rawName: rname, qty, rate, total, paid }, ...(Array.isArray(data.purchases) ? data.purchases : [])].slice(0, 300) };
       } };
-      if (paid > 0) changes.cashbook = (items) => [{ id: 'tx_' + Date.now(), date: todayStr(), type: 'expense', category: 'Raw Material / কাঁচামাল ক্রয়', note: sup + ' — ' + rname, amount: paid, project: (document.getElementById('pu-proj') || {}).value || '' }, ...items];
+      if (paid > 0) changes.cashbook = (items) => [{ id: 'tx_' + Date.now(), date: todayStr(), type: 'expense', category: 'Raw Material / কাঁচামাল ক্রয়', note: sup + ' — ' + rname, amount: paid, project: (document.getElementById('pu-proj') || {}).value || '', method: (document.getElementById('pu-method') || {}).value || 'cash' }, ...items];
       if (await txApply(changes)) { closeModal(); showToast('✅ ক্রয় সেভ হয়েছে, স্টক বেড়েছে'); }
     };
 
@@ -2040,6 +2051,332 @@
       if (amt <= 0) return;
       wkUpdate((ws) => ws.map((x) => x.id !== id ? x : { ...x, paid: { ...(x.paid || {}), [mon]: (Number((x.paid || {})[mon]) || 0) + amt } }),
         (items) => [{ id: 'tx_' + Date.now(), date: todayStr(), type: 'expense', category: 'Labor / শ্রমিক মজুরি', note: 'মজুরি: ' + w.name, amount: amt }, ...items]);
+    };
+
+    // Payment methods, account balances, due-date alerts
+    const METHODS = [['cash', '💵 হাতে নগদ'], ['bkash', '📱 বিকাশ'], ['nagad', '📱 নগদ (Nagad)'], ['bank', '🏦 ব্যাংক']];
+    const methodOptions = (sel) => METHODS.map(([k, l]) => '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + l + '</option>').join('');
+    const methodLabel = (m) => (METHODS.find((x) => x[0] === m) || METHODS[0])[1];
+    const acctBal = () => {
+      const b = {};
+      METHODS.forEach(([k]) => { b[k] = { op: Number(extra.opening[k]) || 0, i: 0, o: 0 }; });
+      store.cashbook.forEach((t) => { const k = b[t.method] ? t.method : 'cash', a = Number(t.amount) || 0; if (t.type === 'income') b[k].i += a; else b[k].o += a; });
+      return b;
+    };
+    const accountsCard = () => {
+      const b = acctBal(); let tot = 0;
+      let h = '<div class="card"><div class="card-title"><span>💰 Accounts / অ্যাকাউন্ট ব্যালেন্স</span></div><div class="grid-2">';
+      METHODS.forEach(([k, l]) => { const v = b[k].op + b[k].i - b[k].o; tot += v; h += '<div style="background:#fff;border:1px solid #CBD5E1;border-radius:14px;padding:10px;"><div style="font-size:11px;color:#475569;font-weight:700;">' + l + '</div><div style="font-size:17px;font-weight:800;color:' + (v >= 0 ? '#14365D' : '#DC2626') + ';">' + formatTk(v) + '</div></div>'; });
+      return h + '</div><div style="margin-top:8px;font-size:13px;">মোট: <strong>' + formatTk(tot) + '</strong></div><button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openAccounts()">✏️ প্রারম্ভিক ব্যালেন্স</button></div>';
+    };
+    window.openAccounts = function () {
+      if (currentRole !== 'admin') return;
+      const b = acctBal();
+      openModal('Opening Balance / প্রারম্ভিক ব্যালেন্স',
+        '<p style="font-size:12px;color:#475569;margin-top:0;">অ্যাপ শুরুর সময় প্রতিটি মাধ্যমে আপনার হাতে বা হিসাবে যত টাকা ছিল তা লিখুন।</p>' +
+        METHODS.map(([k, l]) => '<div class="form-group"><label class="form-label">' + l + '</label><input id="ac-' + k + '" type="number" class="input" value="' + b[k].op + '" /></div>').join('') +
+        '<button type="button" class="btn btn-navy btn-block" onclick="saveOpening()">💾 সেভ করুন</button>');
+    };
+    window.saveOpening = async function () {
+      const op = {}; METHODS.forEach(([k]) => { op[k] = Number(document.getElementById('ac-' + k).value) || 0; });
+      if (await txApply({ cashbook: (items) => ({ items, opening: op }) })) { closeModal(); showToast('✅ সেভ হয়েছে'); }
+    };
+    const dueAlerts = () => {
+      const t = todayStr(), d = new Date(Date.now() + 3 * 864e5);
+      const lim = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      return store.orders.filter((o) => !o.voided && o.dueDate && o.dueDate <= lim && (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0) > 0)
+        .map((o) => ({ o, bal: (Number(o.totalBill) || 0) - (Number(o.advancePaid) || 0), late: o.dueDate < t })).sort((a, c) => a.o.dueDate < c.o.dueDate ? -1 : 1);
+    };
+    const dueAlertCard = () => {
+      const a = dueAlerts();
+      if (!a.length) return '';
+      const late = a.filter((x) => x.late).length;
+      if (late && !window._dueAlerted) { window._dueAlerted = true; showToast('⏰ ' + late + 'টি বকেয়ার তারিখ পেরিয়ে গেছে'); }
+      return '<div class="card" style="border:2px solid #DC2626;"><div class="card-title"><span>⏰ বকেয়া সতর্কতা</span><span class="badge badge-red">' + a.length + '</span></div>' + a.slice(0, 8).map((x) => '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;"><span style="font-size:12px;"><strong>' + escapeHtml(x.o.customerName) + '</strong> • ' + escapeHtml(x.o.invoiceNo) + '<br><span style="color:' + (x.late ? '#DC2626' : '#B45309') + ';font-weight:700;">' + escapeHtml(x.o.dueDate) + (x.late ? ' • মেয়াদ পেরিয়েছে' : ' • শিগগিরই') + '</span></span><strong style="color:#DC2626;">' + formatTk(x.bal) + '</strong></div>').join('') + '</div>';
+    };
+
+    // Unit cost = raw materials + labor + office; capital summary; payment info on invoice
+    const unitCost = (p) => {
+      const raw = (p.recipe || []).reduce((s, r) => { const rw = store.inventory.find((x) => x.id === r.id); return s + (rw ? (Number(rw.rate) || 0) * r.qty : 0); }, 0);
+      const labor = Number(p.laborCost) || 0, oh = Number(p.overheadCost) || 0;
+      return { raw, labor, oh, total: raw + labor + oh };
+    };
+    const costLine = (p) => {
+      const u = unitCost(p), sale = Number(p.rate) || 0, m = sale - u.total;
+      return '<div style="font-size:11px;color:#475569;margin-top:4px;">💰 খরচ/ইউনিট: কাঁচামাল ' + formatTk(u.raw) + ' + লেবার ' + formatTk(u.labor) + ' + অফিস ' + formatTk(u.oh) + ' = <strong>' + formatTk(u.total) + '</strong>' + (sale ? ' • লাভ <strong style="color:' + (m >= 0 ? '#059669' : '#DC2626') + ';">' + formatTk(m) + '</strong>' : '') + '</div>';
+    };
+    const capitalCard = () => {
+      let rawV = 0, goodsV = 0;
+      store.inventory.forEach((p) => { const st = Number(p.stock) || 0; if (isRaw(p)) rawV += st * (Number(p.rate) || 0); else goodsV += st * unitCost(p).total; });
+      const bought = extra.purchases.reduce((s, x) => s + (Number(x.total) || 0), 0);
+      const sup = extra.purchases.reduce((s, x) => s + (Number(x.total) || 0) - (Number(x.paid) || 0), 0);
+      const row = (a, b) => '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0;"><span>' + a + '</span><strong>' + formatTk(b) + '</strong></div>';
+      return '<div class="card"><div class="card-title"><span>🏦 মূলধন / Capital</span></div>' + row('কাঁচামাল স্টকের মূল্য', rawV) + row('তৈরি পণ্যের খরচ-মূল্য', goodsV) + row('<strong>মোট স্টক মূলধন</strong>', rawV + goodsV) + row('এ পর্যন্ত মোট ক্রয়', bought) + row('সরবরাহকারীর বকেয়া (দায়)', Math.max(0, sup)) + '</div>';
+    };
+    const payBlock = () => {
+      const s = extra.settings || {}, n = s.numbers || {};
+      const lines = [['📱 বিকাশ', n.bkash], ['📱 নগদ', n.nagad], ['🏦 ব্যাংক', n.bank]].filter((x) => x[1]);
+      if (!lines.length && !s.qr) return '';
+      return '<div style="display:flex;gap:10px;align-items:center;margin-top:14px;padding:8px;border:1px solid #CBD5E1;border-radius:10px;font-size:11px;">' + (s.qr ? '<img src="' + s.qr + '" alt="QR" style="width:76px;height:76px;" />' : '') + '<div><div style="font-weight:800;color:#14365D;margin-bottom:2px;">পেমেন্ট করুন / Pay to:</div>' + lines.map((x) => '<div>' + x[0] + ': <strong>' + escapeHtml(x[1]) + '</strong></div>').join('') + '</div></div>';
+    };
+
+    // Settings (admin): payment numbers, QR, suppliers, Google Sheet backup
+    const setSettings = async (patch, msg) => {
+      if (currentRole !== 'admin') return;
+      if (await txApply({ cashbook: (items, data) => ({ items, settings: { ...(data.settings || {}), ...patch } }) })) { showToast(msg || '✅ সেভ হয়েছে'); setTimeout(openSettings, 600); }
+    };
+    window.openSettings = function () {
+      if (currentRole !== 'admin') return;
+      const s = extra.settings || {}, n = s.numbers || {};
+      const inp = (id, ph, v) => '<input id="' + id + '" class="input" placeholder="' + ph + '" value="' + escapeHtml(v || '') + '" style="margin-bottom:6px;" />';
+      const sups = (s.suppliers || []).map((x) => '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;"><strong>' + escapeHtml(x.name) + '</strong> ' + escapeHtml(x.phone || '') + '</span><button type="button" class="btn btn-outline btn-sm" style="color:#DC2626;" onclick="delSupplier(\'' + x.id + '\')">✕</button></div>').join('') || '<p style="font-size:12px;color:#64748B;">কোনো সরবরাহকারী নেই</p>';
+      openModal('Settings / সেটিংস',
+        '<div style="font-weight:800;font-size:13px;margin-bottom:4px;">💳 পেমেন্ট নাম্বার (বিলে ছাপা হবে)</div>' + inp('st-bkash', 'বিকাশ নাম্বার', n.bkash) + inp('st-nagad', 'নগদ নাম্বার', n.nagad) + inp('st-bank', 'ব্যাংক অ্যাকাউন্ট (নাম ও নাম্বার)', n.bank) +
+        '<button type="button" class="btn btn-navy btn-block" onclick="savePayNumbers()">💾 নাম্বার সেভ</button>' +
+        '<div style="font-weight:800;font-size:13px;margin:14px 0 4px;">🔳 QR কোড ছবি</div>' + (s.qr ? '<img src="' + s.qr + '" alt="" style="width:90px;height:90px;display:block;margin-bottom:6px;" /><button type="button" class="btn btn-outline btn-sm" style="color:#DC2626;margin-bottom:6px;" onclick="setSettings2({qr:\'\'})">QR মুছুন</button>' : '') + '<input type="file" accept="image/*" onchange="pickQr(this)" />' +
+        '<div style="font-weight:800;font-size:13px;margin:14px 0 4px;">🏭 সরবরাহকারী</div>' + sups + '<div class="grid-2"><input id="sp-name" class="input" placeholder="নাম" /><input id="sp-phone" class="input" placeholder="ফোন" /></div><button type="button" class="btn btn-outline btn-block" style="margin-top:6px;" onclick="addSupplier()">+ সরবরাহকারী যোগ</button>' +
+        '<div style="font-weight:800;font-size:13px;margin:14px 0 4px;">☁️ Google Sheet অটো ব্যাকআপ</div>' + inp('st-bk-url', 'Apps Script Web App লিংক', s.backupUrl) + inp('st-bk-tok', 'গোপন কোড (Token)', s.backupToken) +
+        '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-navy btn-sm" style="flex:1;" onclick="saveBackupCfg()">💾 সেভ</button><button type="button" class="btn btn-green btn-sm" style="flex:1;" onclick="doBackup(true)">☁️ এখনই ব্যাকআপ</button></div>');
+    };
+    window.setSettings2 = (p) => setSettings(p);
+    window.savePayNumbers = () => setSettings({ numbers: { bkash: document.getElementById('st-bkash').value.trim(), nagad: document.getElementById('st-nagad').value.trim(), bank: document.getElementById('st-bank').value.trim() } });
+    window.pickQr = function (inp) {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'), r = Math.min(1, 320 / Math.max(img.width, img.height)); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); setSettings({ qr: c.toDataURL('image/png') }, '✅ QR সেভ হয়েছে'); };
+      img.src = URL.createObjectURL(f);
+    };
+    window.addSupplier = function () {
+      const name = (document.getElementById('sp-name').value || '').trim();
+      if (!name) { showToast('⚠️ নাম লিখুন'); return; }
+      setSettings({ suppliers: [...(extra.settings.suppliers || []), { id: 'sp_' + Date.now(), name, phone: (document.getElementById('sp-phone').value || '').trim() }] });
+    };
+    window.delSupplier = (id) => setSettings({ suppliers: (extra.settings.suppliers || []).filter((x) => x.id !== id) });
+    window.saveBackupCfg = () => setSettings({ backupUrl: document.getElementById('st-bk-url').value.trim(), backupToken: document.getElementById('st-bk-tok').value.trim() });
+
+    // Auto backup: sends a full snapshot to the Google Apps Script web app after every saved change
+    let _bkTimer;
+    const scheduleBackup = () => { clearTimeout(_bkTimer); _bkTimer = setTimeout(() => window.doBackup(false), 4000); };
+    window.doBackup = async function (manual) {
+      const s = extra.settings || {};
+      if (!s.backupUrl) { if (manual) showToast('⚠️ আগে ব্যাকআপ লিংক সেভ করুন'); return; }
+      try {
+        await fetch(s.backupUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ token: s.backupToken || '', pdf: !!manual, at: Date.now(), by: (currentUser && currentUser.email) || '', data: { orders: store.orders, inventory: store.inventory, cashbook: store.cashbook, purchases: extra.purchases, workers: extra.workers, projects: extra.projects, invLog: store.invLog } }) });
+        if (manual) showToast('✅ ব্যাকআপ পাঠানো হয়েছে');
+      } catch (e) { if (manual) showToast('❌ ব্যাকআপ যায়নি'); }
+    };
+
+    // ===== Menu: suppliers, employees, customers, challan, all accounts + printable receipts =====
+    const esc = escapeHtml;
+    const fld = (label, id, val, type) => '<div class="form-group"><label class="form-label">' + label + '</label><input id="' + id + '" type="' + (type || 'text') + '" class="input" value="' + esc(String(val == null ? '' : val)) + '" /></div>';
+    const tbl = (head, rows) => '<table style="width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 10px;"><tr>' + head.map((x) => '<th style="text-align:left;border-bottom:2px solid #CBD5E1;padding:3px;">' + x + '</th>').join('') + '</tr>' + rows.map((r) => '<tr>' + r.map((c) => '<td style="border-bottom:1px solid #E2E8F0;padding:3px;">' + c + '</td>').join('') + '</tr>').join('') + '</table>';
+    const printDoc = (title, body) => {
+      const w = window.open('', '_blank');
+      if (!w) { showToast('⚠️ পপআপ ব্লক হয়েছে, অনুমতি দিন'); return; }
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><base href="' + location.href.split('#')[0] + '"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>body{font-family:Arial,sans-serif;color:#0F172A;font-size:13px;margin:14px}h2{color:#14365D;margin:8px 0}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #94A3B8;padding:5px 6px;text-align:left}th{background:#F1F5F9}.sig{display:flex;justify-content:space-between;gap:10px;margin-top:50px;font-size:12px}.sig div{border-top:1px solid #0F172A;padding-top:4px;flex:1;text-align:center}.bar{text-align:center;margin:8px 0}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()" style="padding:10px 18px;font-size:15px">🖨️ প্রিন্ট / PDF সেভ</button></div><div style="text-align:center"><img src="banner.png" style="max-width:360px;max-height:100px" /></div>' + body + '</body></html>');
+      w.document.close();
+    };
+    const docHead = (t, no, d) => '<h2 style="text-align:center;">' + esc(t) + '</h2><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>নং: <b>' + esc(no) + '</b></span><span>তারিখ: <b>' + esc(d) + '</b></span></div>';
+    const sigs = (a, b, c) => '<div class="sig"><div>' + a + '</div><div>' + b + '</div>' + (c ? '<div>' + c + '</div>' : '') + '</div>';
+    const btn = (fn, t, cls) => '<button type="button" class="btn ' + (cls || 'btn-outline') + ' btn-sm" onclick="' + fn + '">' + t + '</button>';
+
+    window.openMenu = function () {
+      const adm = currentRole === 'admin';
+      const b = (fn, t) => '<button type="button" class="btn btn-outline btn-block" style="margin-bottom:8px;text-align:left;" onclick="' + fn + '">' + t + '</button>';
+      openModal('☰ মেনু / Menu', b('openCustomerMenu()', '👥 কাস্টমার: যোগ, সংশোধন, বিল তৈরি') + b('openChallanList()', '🚚 ডেলিভারি চালান প্রিন্ট') +
+        (adm ? b('openSupplierMenu()', '🏭 সরবরাহকারী: যোগ, সংশোধন, মাল রিসিভ কপি') + b('openEmployees()', '👷 কর্মচারী: যোগ, সংশোধন, বেতন ও রসিদ') + b('openAllAccounts()', '📒 সব অ্যাকাউন্ট ও আয়-ব্যয়') : ''));
+    };
+
+    // --- Suppliers ---
+    const supStats = (name) => { let tot = 0, paid = 0; extra.purchases.forEach((x) => { if (x.supplier === name) { tot += Number(x.total) || 0; paid += Number(x.paid) || 0; } }); return { tot, paid, due: Math.max(0, tot - paid) }; };
+    window.openSupplierMenu = function () {
+      if (currentRole !== 'admin') return;
+      const list = extra.settings.suppliers || [];
+      let b = btn('editSupplier(\'\')', '➕ নতুন সরবরাহকারী', 'btn-navy') + ' ' + btn('openPurchases()', '🛒 নতুন মাল কেনা', 'btn-green') + '<div style="margin-top:10px;"></div>';
+      if (!list.length) b += '<p style="font-size:13px;color:#64748B;">কোনো সরবরাহকারী নেই</p>';
+      list.forEach((s) => {
+        const st = supStats(s.name);
+        b += '<div class="list-item"><div style="font-weight:800;">' + esc(s.name) + ' <span style="font-weight:500;color:#64748B;font-size:11px;">' + esc(s.phone || '') + '</span></div><div style="font-size:12px;color:#475569;">মোট ক্রয় ' + formatTk(st.tot) + ' • দেওয়া ' + formatTk(st.paid) + ' • <b style="color:' + (st.due ? '#DC2626' : '#059669') + ';">বকেয়া ' + formatTk(st.due) + '</b></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">' + btn('editSupplier(\'' + s.id + '\')', '✏️ সংশোধন') + btn('supReceipts(\'' + s.id + '\')', '📥 মাল রিসিভ কপি') + (st.due ? btn('paySupByName(\'' + s.id + '\')', '💵 পরিশোধ', 'btn-green') : '') + '</div></div>';
+      });
+      openModal('Suppliers / সরবরাহকারী', b);
+    };
+    window.editSupplier = function (id) {
+      const s = (extra.settings.suppliers || []).find((x) => x.id === id) || {};
+      openModal(id ? 'সংশোধন: ' + esc(s.name) : 'নতুন সরবরাহকারী', fld('নাম', 'sp-n', s.name) + fld('ফোন', 'sp-p', s.phone) + fld('ঠিকানা', 'sp-a', s.address) + '<button type="button" class="btn btn-navy btn-block" onclick="saveSupplier(\'' + id + '\')">💾 সেভ</button>');
+    };
+    window.saveSupplier = async function (id) {
+      const name = document.getElementById('sp-n').value.trim();
+      if (!name) { showToast('⚠️ নাম লিখুন'); return; }
+      const old = (extra.settings.suppliers || []).find((x) => x.id === id);
+      const rec = { id: id || 'sp_' + Date.now(), name, phone: document.getElementById('sp-p').value.trim(), address: document.getElementById('sp-a').value.trim() };
+      const ch = { cashbook: (items, data) => { const st = data.settings || {}, l = Array.isArray(st.suppliers) ? st.suppliers : []; return { items, settings: { ...st, suppliers: id ? l.map((x) => x.id === id ? rec : x) : [...l, rec] } }; } };
+      if (old && old.name !== name) ch.inventory = (items, data) => ({ items, purchases: (Array.isArray(data.purchases) ? data.purchases : []).map((x) => x.supplier === old.name ? { ...x, supplier: name } : x) });
+      if (await txApply(ch)) { showToast('✅ সেভ হয়েছে'); setTimeout(openSupplierMenu, 600); }
+    };
+    window.paySupByName = function (id) {
+      const s = (extra.settings.suppliers || []).find((x) => x.id === id);
+      const i = s ? supplierDues().findIndex((x) => x.name === s.name) : -1;
+      if (i < 0) { showToast('বকেয়া নেই'); return; }
+      paySupplier(i);
+    };
+    window.supReceipts = function (id) {
+      const s = (extra.settings.suppliers || []).find((x) => x.id === id);
+      if (!s) return;
+      const rows = extra.purchases.filter((x) => x.supplier === s.name).map((x) => { const pay = !(Number(x.qty) > 0); return '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;">' + esc(x.date) + ' • ' + (pay ? '💵 পরিশোধ ' + formatTk(x.paid) : esc(x.rawName) + ' × ' + x.qty + ' = ' + formatTk(x.total)) + '</span>' + btn('printGrn(\'' + x.id + '\')', '📄 ' + (pay ? 'ভাউচার' : 'রিসিভ কপি')) + '</div>'; }).join('') || '<p style="font-size:13px;color:#64748B;">কোনো লেনদেন নেই</p>';
+      openModal('📥 ' + esc(s.name), rows + '<div style="margin-top:10px;">' + btn('openSupplierMenu()', '‹ ফিরে যান') + '</div>');
+    };
+    window.printGrn = function (pid) {
+      const x = extra.purchases.find((p) => p.id === pid);
+      if (!x) return;
+      const s = (extra.settings.suppliers || []).find((y) => y.name === x.supplier) || {};
+      const pay = !(Number(x.qty) > 0), no = (pay ? 'PV-' : 'GRN-') + String(x.id).slice(-6);
+      const body = docHead(pay ? 'পেমেন্ট ভাউচার / Payment Voucher' : 'মাল রিসিভ কপি / Goods Received Note', no, x.date) + '<div>সরবরাহকারী: <b>' + esc(x.supplier) + '</b> ' + esc(s.phone || '') + '<br>' + esc(s.address || '') + '</div>' +
+        (pay ? '<p style="font-size:16px;margin:18px 0;">পরিশোধিত টাকা: <b>' + formatTk(x.paid) + '</b></p>' : '<table><tr><th>মালের বিবরণ</th><th>পরিমাণ</th><th>দর</th><th>মোট</th></tr><tr><td>' + esc(x.rawName) + '</td><td>' + x.qty + '</td><td>' + formatTk(x.rate) + '</td><td>' + formatTk(x.total) + '</td></tr></table><div>মোট: <b>' + formatTk(x.total) + '</b> • নগদ দেওয়া: <b>' + formatTk(x.paid) + '</b> • বাকি: <b>' + formatTk(Math.max(0, (Number(x.total) || 0) - (Number(x.paid) || 0))) + '</b></div>') +
+        sigs('গ্রহণকারী', 'সরবরাহকারী', 'অনুমোদনকারী');
+      printDoc(no, body);
+    };
+
+    // --- Employees ---
+    const empUpdate = async (fn, cash) => { if (await txApply({ cashbook: (items, data) => ({ items: cash ? cash(items) : items, workers: fn(Array.isArray(data.workers) ? data.workers : []) }) })) { setTimeout(openEmployees, 600); return true; } return false; };
+    window.openEmployees = function () {
+      if (currentRole !== 'admin') return;
+      const today = todayStr(), mon = today.slice(0, 7);
+      let b = btn('editEmp(\'\')', '➕ নতুন কর্মচারী', 'btn-navy') + '<div style="margin-top:10px;"></div>';
+      if (!extra.workers.length) b += '<p style="font-size:13px;color:#64748B;">কোনো কর্মচারী নেই</p>';
+      extra.workers.forEach((w) => {
+        const days = (w.days || []).filter((d) => d.startsWith(mon)).length, earned = days * (Number(w.rate) || 0), paid = Number((w.paid || {})[mon]) || 0, here = (w.days || []).includes(today);
+        b += '<div class="list-item"><div style="font-weight:800;">' + esc(w.name) + ' <span style="font-weight:500;color:#64748B;font-size:11px;">' + esc(w.role || '') + ' ' + esc(w.phone || '') + ' • দৈনিক ' + formatTk(w.rate) + '</span></div><div style="font-size:12px;color:#475569;">এ মাসে ' + days + ' দিন • প্রাপ্য ' + formatTk(earned) + ' • দেওয়া ' + formatTk(paid) + ' • <b style="color:#DC2626;">বাকি ' + formatTk(Math.max(0, earned - paid)) + '</b></div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">' + btn('empMark(\'' + w.id + '\')', here ? '↩️ হাজিরা বাতিল' : '✅ আজ হাজির', here ? 'btn-outline' : 'btn-green') + btn('payEmp(\'' + w.id + '\')', '💵 বেতন/বিল দিন', 'btn-navy') + btn('empReceipts(\'' + w.id + '\')', '🧾 রসিদ') + btn('editEmp(\'' + w.id + '\')', '✏️ সংশোধন') + '</div></div>';
+      });
+      openModal('Employees / কর্মচারী', b);
+    };
+    window.empMark = (id) => { const t = todayStr(); empUpdate((ws) => ws.map((w) => w.id !== id ? w : { ...w, days: (w.days || []).includes(t) ? w.days.filter((d) => d !== t) : [...(w.days || []), t] })); };
+    window.editEmp = function (id) {
+      const w = extra.workers.find((x) => x.id === id) || {};
+      openModal(id ? 'সংশোধন: ' + esc(w.name) : 'নতুন কর্মচারী', fld('নাম', 'em-n', w.name) + fld('পদ / কাজ', 'em-r', w.role) + fld('ফোন', 'em-p', w.phone) + fld('দৈনিক মজুরি ৳', 'em-d', w.rate, 'number') + '<button type="button" class="btn btn-navy btn-block" onclick="saveEmp(\'' + id + '\')">💾 সেভ</button>');
+    };
+    window.saveEmp = async function (id) {
+      const g = (k) => document.getElementById(k).value.trim(), name = g('em-n');
+      if (!name) { showToast('⚠️ নাম লিখুন'); return; }
+      const up = { name, role: g('em-r'), phone: g('em-p'), rate: Math.max(0, Number(g('em-d')) || 0) };
+      if (await empUpdate((ws) => id ? ws.map((w) => w.id === id ? { ...w, ...up } : w) : [...ws, { id: 'w_' + Date.now(), ...up, days: [], paid: {}, pays: [] }])) showToast('✅ সেভ হয়েছে');
+    };
+    window.payEmp = function (id) {
+      const w = extra.workers.find((x) => x.id === id);
+      if (!w) return;
+      const mon = todayStr().slice(0, 7), due = Math.max(0, (w.days || []).filter((d) => d.startsWith(mon)).length * (Number(w.rate) || 0) - (Number((w.paid || {})[mon]) || 0));
+      openModal('💵 ' + esc(w.name), fld('টাকা ৳', 'pe-a', due, 'number') + '<div class="form-group"><label class="form-label">ধরন</label><select id="pe-t" class="select"><option>বেতন</option><option>অগ্রিম</option><option>বিল</option><option>বোনাস</option></select></div>' + fld('বিবরণ', 'pe-n', '') +
+        '<div class="grid-2"><div class="form-group"><label class="form-label">মাধ্যম</label><select id="pe-m" class="select">' + methodOptions('cash') + '</select></div><div class="form-group"><label class="form-label">খরচ কোথায়</label><select id="pe-pj" class="select">' + projOptions('') + '</select></div></div><button type="button" class="btn btn-green btn-block" onclick="savePayEmp(\'' + id + '\')">✅ পরিশোধ ও রসিদ</button>');
+    };
+    window.savePayEmp = async function (id) {
+      const amt = Math.max(0, Number(document.getElementById('pe-a').value) || 0);
+      if (amt <= 0) { showToast('⚠️ টাকা লিখুন'); return; }
+      const rec = { id: 'pay_' + Date.now(), date: todayStr(), amount: amt, type: document.getElementById('pe-t').value, note: document.getElementById('pe-n').value.trim() };
+      const m = document.getElementById('pe-m').value, pj = document.getElementById('pe-pj').value, mon = rec.date.slice(0, 7);
+      let nm = '';
+      const ok = await empUpdate((ws) => ws.map((w) => { if (w.id !== id) return w; nm = w.name; return { ...w, paid: { ...(w.paid || {}), [mon]: (Number((w.paid || {})[mon]) || 0) + amt }, pays: [rec, ...(w.pays || [])].slice(0, 200) }; }),
+        (items) => [{ id: 'tx_' + Date.now(), date: rec.date, type: 'expense', category: 'Labor / শ্রমিক মজুরি', note: rec.type + ': ' + nm, amount: amt, method: m, project: pj }, ...items]);
+      if (ok) { showToast('✅ পরিশোধ হয়েছে'); setTimeout(() => empReceipts(id), 900); }
+    };
+    window.empReceipts = function (id) {
+      const w = extra.workers.find((x) => x.id === id);
+      if (!w) return;
+      const rows = (w.pays || []).map((p) => '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;">' + esc(p.date) + ' • ' + esc(p.type) + ' ' + formatTk(p.amount) + '</span>' + btn('printPayRcpt(\'' + id + '\',\'' + p.id + '\')', '🖨️ রসিদ') + '</div>').join('') || '<p style="font-size:13px;color:#64748B;">রসিদ নেই (নতুন পরিশোধ থেকে রসিদ জমা হবে)</p>';
+      openModal('🧾 ' + esc(w.name), rows + '<div style="margin-top:10px;">' + btn('openEmployees()', '‹ ফিরে যান') + '</div>');
+    };
+    window.printPayRcpt = function (wid, pid) {
+      const w = extra.workers.find((x) => x.id === wid), p = w && (w.pays || []).find((x) => x.id === pid);
+      if (!p) return;
+      const no = 'PAY-' + String(p.id).slice(-6);
+      printDoc(no, docHead(p.type + ' প্রদানের রসিদ / Payment Receipt', no, p.date) + '<div style="line-height:1.9;margin-top:10px;">নাম: <b>' + esc(w.name) + '</b> ' + esc(w.role || '') + '<br>ফোন: ' + esc(w.phone || '') + '<br>ধরন: <b>' + esc(p.type) + '</b> • মাস: ' + esc(p.date.slice(0, 7)) + '<br>টাকা: <b style="font-size:18px;">' + formatTk(p.amount) + '</b><br>' + (p.note ? 'বিবরণ: ' + esc(p.note) : '') + '</div>' + sigs('গ্রহণকারীর সই', 'প্রদানকারী', 'অনুমোদনকারী'));
+    };
+
+    // --- Customers (saved details + bill creation) ---
+    let custList = [];
+    const custKey = (c) => (c.phone || '').trim() || (c.name || '').trim();
+    const buildCusts = () => {
+      const m = {};
+      (extra.customers || []).forEach((c) => { m[custKey(c)] = { ...c, n: 0, bill: 0, paid: 0 }; });
+      store.orders.filter((o) => !o.voided).forEach((o) => {
+        const k = (o.customerPhone || '').trim() || (o.customerName || '').trim();
+        if (!k) return;
+        const c = m[k] = m[k] || { id: '', name: o.customerName, phone: o.customerPhone || '', address: '', n: 0, bill: 0, paid: 0 };
+        c.n++; c.bill += Number(o.totalBill) || 0; c.paid += Number(o.advancePaid) || 0;
+      });
+      return Object.values(m).sort((a, b) => (b.bill - b.paid) - (a.bill - a.paid));
+    };
+    window.openCustomerMenu = function () {
+      custList = buildCusts();
+      let b = btn('editCust(-1)', '➕ নতুন কাস্টমার', 'btn-navy') + '<div style="margin-top:10px;"></div>';
+      if (!custList.length) b += '<p style="font-size:13px;color:#64748B;">কোনো কাস্টমার নেই</p>';
+      custList.forEach((c, i) => {
+        const due = Math.max(0, c.bill - c.paid);
+        b += '<div class="list-item"><div style="font-weight:800;">' + esc(c.name) + ' <span style="font-weight:500;color:#64748B;font-size:11px;">' + esc(c.phone) + '</span></div><div style="font-size:12px;color:#475569;">' + c.n + ' বিল • মোট ' + formatTk(c.bill) + ' • <b style="color:' + (due ? '#DC2626' : '#059669') + ';">বকেয়া ' + formatTk(due) + '</b></div><div style="display:flex;gap:6px;margin-top:6px;">' + btn('editCust(' + i + ')', '✏️ সংশোধন') + btn('billFor(' + i + ')', '🧾 বিল তৈরি', 'btn-green') + '</div></div>';
+      });
+      openModal('Customers / কাস্টমার', b);
+    };
+    window.editCust = function (i) {
+      const c = i >= 0 ? custList[i] : {};
+      openModal(i >= 0 ? 'সংশোধন: ' + esc(c.name) : 'নতুন কাস্টমার', fld('নাম', 'cu-n', c.name) + fld('ফোন', 'cu-p', c.phone) + fld('ঠিকানা', 'cu-a', c.address) + (currentRole === 'admin' && i >= 0 ? '<p style="font-size:11px;color:#64748B;">নাম বা ফোন বদলালে এই কাস্টমারের আগের সব বিলেও বদলে যাবে (Edit Log-এ জমা থাকবে)।</p>' : '') + '<button type="button" class="btn btn-navy btn-block" onclick="saveCust(' + i + ')">💾 সেভ</button>');
+    };
+    window.saveCust = async function (i) {
+      const g = (k) => document.getElementById(k).value.trim(), name = g('cu-n');
+      if (!name) { showToast('⚠️ নাম লিখুন'); return; }
+      const old = i >= 0 ? custList[i] : null, rec = { id: (old && old.id) || 'cu_' + Date.now(), name, phone: g('cu-p'), address: g('cu-a') };
+      const ch = { cashbook: (items, data) => { const l = Array.isArray(data.customers) ? data.customers : []; return { items, customers: l.some((x) => x.id === rec.id) ? l.map((x) => x.id === rec.id ? rec : x) : [...l, rec] }; } };
+      if (old && currentRole === 'admin' && (old.name !== name || (old.phone || '') !== rec.phone)) ch.orders = (items, data) => {
+        let n = 0;
+        const next = items.map((o) => { if (((o.customerPhone || '').trim() || (o.customerName || '').trim()) !== custKey(old)) return o; n++; return { ...o, customerName: name, customerPhone: rec.phone }; });
+        return n ? { items: next, audit: mkAudit(data, 'কাস্টমার সংশোধন: ' + old.name + ' → ' + name + ' (' + n + ' বিল)') } : { items: next };
+      };
+      if (await txApply(ch)) { showToast('✅ সেভ হয়েছে'); setTimeout(openCustomerMenu, 600); }
+    };
+    window.billFor = function (i) {
+      const c = custList[i];
+      if (!c) return;
+      closeModal(); switchTab('orders');
+      setTimeout(() => { [['ord-cust', c.name], ['ord-phone', c.phone], ['ord-addr', c.address]].forEach(([k, v]) => { const el = document.getElementById(k); if (el && v) el.value = v; }); showToast('কাস্টমারের তথ্য বসানো হয়েছে'); }, 250);
+    };
+
+    // --- Delivery challan ---
+    window.openChallanList = function () {
+      const rows = store.orders.filter((o) => !o.voided).slice(0, 20).map((o) => '<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:13px;"><b>' + esc(o.invoiceNo) + '</b> • ' + esc(o.customerName) + '</span>' + btn('openChallan(\'' + o.id + '\')', '🚚 চালান', 'btn-navy') + '</div>').join('') || '<p style="font-size:13px;color:#64748B;">কোনো বিল নেই</p>';
+      openModal('Delivery Challan / চালান', '<p style="font-size:12px;color:#64748B;margin-top:0;">সাম্প্রতিক ২০টি বিল:</p>' + rows);
+    };
+    window.openChallan = function (id) {
+      const o = store.orders.find((x) => x.id === id);
+      if (!o) return;
+      openModal('🚚 ' + esc(o.invoiceNo), fld('গাড়ি নম্বর', 'ch-v', '') + fld('চালকের নাম', 'ch-d', '') + fld('ডেলিভারির ঠিকানা', 'ch-s', o.siteAddress) + fld('মন্তব্য', 'ch-n', '') + '<button type="button" class="btn btn-navy btn-block" onclick="printChallan(\'' + id + '\')">🖨️ চালান প্রিন্ট / PDF</button>');
+    };
+    window.printChallan = function (id) {
+      const o = store.orders.find((x) => x.id === id), v = (k) => document.getElementById(k).value.trim();
+      if (!o) return;
+      const no = 'CH-' + String(o.invoiceNo).replace(/\D/g, '');
+      printDoc(no, docHead('ডেলিভারি চালান / Delivery Challan', no, todayStr()) + '<div style="line-height:1.7;">ক্রেতা: <b>' + esc(o.customerName) + '</b> ' + esc(o.customerPhone || '') + '<br>ঠিকানা: ' + esc(v('ch-s')) + '<br>বিল নং: ' + esc(o.invoiceNo) + ' • গাড়ি: <b>' + esc(v('ch-v')) + '</b> • চালক: <b>' + esc(v('ch-d')) + '</b></div><table><tr><th>ক্রম</th><th>মালের বিবরণ</th><th>পরিমাণ</th></tr>' +
+        (o.lineItems || []).map((li, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(li.name) + '</td><td>' + esc(li.qty + ' ' + (li.unit || '')) + '</td></tr>').join('') + '</table>' + (v('ch-n') ? '<div>মন্তব্য: ' + esc(v('ch-n')) + '</div>' : '') + sigs('প্রেরক', 'চালক', 'গ্রহণকারী (ক্রেতা)'));
+    };
+
+    // --- All accounts overview + filter ---
+    window.openAllAccounts = function () {
+      if (currentRole !== 'admin') return;
+      const sum = (rows, ty) => rows.filter((t) => (ty === 'income') === (t.type === 'income')).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const all = store.cashbook, inc = sum(all, 'income'), exp = sum(all, 'x');
+      const mrows = METHODS.map(([k, l]) => { const r = all.filter((t) => (t.method || 'cash') === k), op = Number(extra.opening[k]) || 0, i = sum(r, 'income'), o = sum(r, 'x'); return [l, formatTk(i), formatTk(o), '<b>' + formatTk(op + i - o) + '</b>']; });
+      const prows = [''].concat(extra.projects.map((p) => p.id)).map((id) => { const r = all.filter((t) => (t.project || '') === id), i = sum(r, 'income'), o = sum(r, 'x'); return [esc(projName(id)), formatTk(i), formatTk(o), '<b>' + formatTk(i - o) + '</b>']; });
+      const cat = {}; all.filter((t) => t.type !== 'income').forEach((t) => { const k = String(t.category || 'অন্যান্য').split('/')[0].trim(); cat[k] = (cat[k] || 0) + (Number(t.amount) || 0); });
+      const crows = Object.keys(cat).sort((a, b) => cat[b] - cat[a]).map((k) => [esc(k), formatTk(cat[k])]);
+      openModal('📒 সব অ্যাকাউন্ট / All Accounts',
+        '<div style="font-size:14px;margin-bottom:8px;">মোট আয় <b style="color:#059669;">' + formatTk(inc) + '</b> • মোট ব্যয় <b style="color:#DC2626;">' + formatTk(exp) + '</b> • নিট <b>' + formatTk(inc - exp) + '</b></div>' +
+        '<b style="font-size:12px;">মাধ্যম অনুযায়ী (ব্যালেন্স সহ)</b>' + tbl(['মাধ্যম', 'আয়', 'ব্যয়', 'ব্যালেন্স'], mrows) + '<b style="font-size:12px;">ফ্যাক্টরি ও প্রজেক্ট অনুযায়ী</b>' + tbl(['স্থান', 'আয়', 'ব্যয়', 'নিট'], prows) + '<b style="font-size:12px;">খাত অনুযায়ী ব্যয়</b>' + tbl(['খাত', 'টাকা'], crows) +
+        '<b style="font-size:12px;">🔍 ফিল্টার করে দেখুন</b><div class="grid-2" style="margin:6px 0;"><select id="aa-m" class="select" onchange="acctRender()"><option value="">সব মাধ্যম</option>' + METHODS.map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select><select id="aa-p" class="select" onchange="acctRender()"><option value="*">সব স্থান</option>' + projOptions('') + '</select></div><div id="aa-list"></div>');
+      acctRender();
+    };
+    window.acctRender = function () {
+      const m = document.getElementById('aa-m').value, p = document.getElementById('aa-p').value;
+      const rows = store.cashbook.filter((t) => (!m || (t.method || 'cash') === m) && (p === '*' || (t.project || '') === p));
+      const i = rows.filter((t) => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0), o = rows.filter((t) => t.type !== 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      document.getElementById('aa-list').innerHTML = '<div style="font-size:13px;margin-bottom:4px;">আয় <b style="color:#059669;">' + formatTk(i) + '</b> • ব্যয় <b style="color:#DC2626;">' + formatTk(o) + '</b> • নিট <b>' + formatTk(i - o) + '</b> (' + rows.length + 'টি)</div>' +
+        rows.slice(0, 40).map((t) => '<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;"><span style="font-size:12px;">' + esc(t.date) + ' • ' + esc(t.note || t.category) + '</span><b style="color:' + (t.type === 'income' ? '#059669' : '#DC2626') + ';">' + (t.type === 'income' ? '+' : '-') + formatTk(t.amount) + '</b></div>').join('');
     };
 
     // Projects vs Factory cost separation (entries are tagged with project id; empty = factory)
@@ -2100,6 +2437,8 @@
       html += '    <div class="form-group"><label class="form-label">Note / বিবরণ</label><input id="tx-note" class="input" placeholder="Description / সংক্ষিপ্ত বিবরণ" /></div>';
       html += '  </div>';
       html += '  <div class="form-group"><label class="form-label">Project / খরচ বা আয়ের স্থান</label><select id="tx-proj" class="select">' + projOptions('') + '</select></div>';
+      if (currentRole === 'admin') html += '  <div class="form-group"><label class="form-label">📅 তারিখ (শুধু অ্যাডমিন)</label><input id="tx-date" type="date" class="input" value="' + todayStr() + '" /></div>';
+      html += '  <div class="form-group"><label class="form-label">Payment / টাকা কোন মাধ্যমে</label><select id="tx-method" class="select">' + methodOptions('cash') + '</select></div>';
       html += '  <button type="button" class="btn btn-navy btn-block" onclick="saveNewTx()">💾 Save Entry / ক্যাশবুকে সেভ করুন</button>';
       html += '</div>';
 
@@ -2123,7 +2462,7 @@
           html += '  <div>';
           html += '    <span class="badge ' + (isInc ? 'badge-green' : 'badge-red') + '">' + (isInc ? 'Income / আয়' : 'Expense / ব্যয়') + ' • ' + escapeHtml(t.category) + '</span>';
           html += '    <div style="font-weight:700; font-size:13px; margin-top:3px;">' + escapeHtml(t.note || t.category) + '</div>';
-          html += '    <div style="font-size:11px; color:#64748B;">📅 ' + escapeHtml(t.date) + (t.project ? ' • 🏗️ ' + escapeHtml(projName(t.project)) : ' • 🏭 ফ্যাক্টরি') + '</div>';
+          html += '    <div style="font-size:11px; color:#64748B;">📅 ' + escapeHtml(t.date) + (t.project ? ' • 🏗️ ' + escapeHtml(projName(t.project)) : ' • 🏭 ফ্যাক্টরি') + ' • ' + methodLabel(t.method) + '</div>';
           html += '  </div>';
           html += '  <div style="text-align:right;">';
           html += '    <div style="font-weight:800; font-size:15px; color:' + (isInc ? '#059669' : '#DC2626') + ';">' + (isInc ? '+' : '-') + formatTk(t.amount) + '</div>';
@@ -2149,10 +2488,10 @@
       const amt = Math.max(0, Number(document.getElementById('tx-amt').value) || 0);
       if (amt <= 0) { showToast('⚠️ Enter valid amount / সঠিক পরিমাণ লিখুন'); return; }
       const tx = {
-        id: 'tx_' + Date.now(), date: todayStr(),
+        id: 'tx_' + Date.now(), date: (currentRole === 'admin' && (document.getElementById('tx-date') || {}).value) || todayStr(),
         type: document.getElementById('tx-type').value,
         category: document.getElementById('tx-cat').value,
-        note: (document.getElementById('tx-note').value || '').trim(), amount: amt, project: (document.getElementById('tx-proj') || {}).value || ''
+        note: (document.getElementById('tx-note').value || '').trim(), amount: amt, project: (document.getElementById('tx-proj') || {}).value || '', method: (document.getElementById('tx-method') || {}).value || 'cash'
       };
       if (await txApply({ cashbook: (items) => [tx, ...items] })) showToast('✅ Saved to cashbook / ক্যাশবুকে সেভ হয়েছে');
     };
